@@ -2443,8 +2443,11 @@
     /* =====================================================================
        INISIALISASI HALAMAN & GATEKEEPER LOGIN AWAL
        ===================================================================== */
-    document.addEventListener('DOMContentLoaded', () => {
-      checkPortalGatekeeper();
+    document.addEventListener('DOMContentLoaded', async () => {
+      const handledBySso = await initSsoFromAtsar();
+      if (!handledBySso) {
+        checkPortalGatekeeper();
+      }
       loadInitData('');
       setTimeout(() => {
         restoreCbtSessionIfActive();
@@ -5384,53 +5387,43 @@ function resolveCbtImageUrl(raw) {
       } catch (e) {}
     }
 
-(async function initSsoFromAtsar() {
+async function initSsoFromAtsar() {
   const params   = new URLSearchParams(window.location.search);
   const ssoRole  = params.get('sso_role');
   const ssoUid   = params.get('uid');
   const ssoToken = params.get('token');
 
-  if (!ssoRole || !ssoUid || !ssoToken) return;
+  if (!ssoRole || !ssoUid || !ssoToken) return false;
 
-  // Bersihkan parameter URL agar rapi
+  // Bersihkan parameter URL agar tampilan alamat bersih
   window.history.replaceState({}, document.title, window.location.pathname);
 
-  // Pastikan API_URL mengarah ke URL Web App Apps Script SIAPTKA Anda
   const endpoint = `${API_URL}?action=sso_login&sso_role=${encodeURIComponent(ssoRole)}&uid=${encodeURIComponent(ssoUid)}&token=${encodeURIComponent(ssoToken)}`;
 
   try {
-    const response = await fetch(endpoint);
+    const response = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
     const result = await response.json();
 
     if (result.status === 'ok') {
-      // 1. Tutup paksa semua dialog/modal login yang terbuka di halaman SIAPTKA
-      document.querySelectorAll('[id*="login" i], [id*="modal" i], [id*="gate" i]').forEach(el => {
-        if (el.classList.contains('fixed') || el.getAttribute('role') === 'dialog') {
-          el.classList.add('hidden');
-          el.style.display = 'none';
-        }
-      });
+      try {
+        localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(result));
+      } catch (e) {}
 
-      // 2. Simpan sesi SSO ke localStorage / sessionStorage SIAPTKA
-      sessionStorage.setItem('SIAPTKA_SSO_SESSION', JSON.stringify(result));
-
-      // 3. Jalankan fungsi masuk sesuai peran
-      if (result.role === 'guru') {
-        // Panggil fungsi pemuat dashboard guru milik SIAPTKA Anda
-        if (typeof masukModeGuru === 'function') masukModeGuru(result);
-        else if (typeof loadMonitoringGuru === 'function') loadMonitoringGuru(result);
-      } else if (result.role === 'siswa') {
-        // Panggil fungsi pemuat data siswa milik SIAPTKA Anda
-        if (typeof masukModeSiswa === 'function') masukModeSiswa(result);
-        else if (typeof cekLaporanSiswa === 'function') cekLaporanSiswa(result.nisn);
-      }
+      applyPortalUserSession(result, true);
+      return true;
     } else {
-      alert('Info SSO ATSAR: ' + (result.message || 'Gagal verifikasi SSO'));
+      const errBox = document.getElementById('gkError');
+      if (errBox) {
+        errBox.style.display = 'block';
+        errBox.textContent = result.message || 'Gagal verifikasi SSO dari ATSAR.';
+      }
+      return false;
     }
   } catch (err) {
     console.error('Gagal memproses SSO dari ATSAR:', err);
+    return false;
   }
-})();
+}
 
   </script>
 </body>
