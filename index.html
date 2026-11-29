@@ -5009,6 +5009,97 @@ function resolveCbtImageUrl(raw) {
         if (panel) panel.style.display = key === subName ? 'block' : 'none';
       });
     }
+    
+    async function loadMonitoringGuruData(forceRefresh) {
+      if (appState.guruMonitoringFetching) return;
+      if (!forceRefresh && appState.guruMonitoringData && appState.guruMonitoringPeriode === appState.periode) {
+        renderSemuaPanelGuru();
+        return;
+      }
+
+      appState.guruMonitoringFetching = true;
+      try {
+        const params = new URLSearchParams({
+          action: 'monitoring_guru',
+          periode: appState.periode || '2026-27'
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+
+        if (data && data.status === 'ok') {
+          appState.guruMonitoringData = data;
+          appState.guruMonitoringPeriode = appState.periode;
+          renderSemuaPanelGuru();
+        }
+      } catch (e) {
+        console.error('Gagal memuat data monitoring guru:', e);
+      } finally {
+        appState.guruMonitoringFetching = false;
+      }
+    }
+
+    function renderTabelPrioritasGuru() {
+      const d = appState.guruMonitoringData || {};
+      const allList = d.prioritas_pendampingan || [];
+      const filterKelas = document.getElementById('filterGuruKelasPrioritas').value;
+      const filtered = filterKelas === 'ALL'
+        ? allList
+        : allList.filter(item => String(item.rombel || '').toUpperCase() === filterKelas);
+
+      const tbody = document.getElementById('tbodyGuruPrioritas');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Tidak ada siswa yang masuk kriteria prioritas pendampingan pada filter ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(st => `
+        <tr>
+          <td>${escapeHtml(st.nis)}</td>
+          <td><strong>${escapeHtml(st.nama)}</strong></td>
+          <td><span class="badge badge-neutral">${escapeHtml(st.rombel)}</span></td>
+          <td>${(st.riwayat_nilai || []).join(' → ')}</td>
+          <td><strong style="color:var(--danger);">${Number(st.nilai_terakhir || 0).toFixed(2)}</strong></td>
+          <td><span class="badge badge-danger">${escapeHtml(st.alasan)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDaftarRequestGuru() {
+      const d = appState.guruMonitoringData || {};
+      const reqList = d.request_pembahasan || [];
+      const container = document.getElementById('guruRequestListContainer');
+
+      if (!reqList.length) {
+        container.innerHTML = `<div class="empty-state">Belum ada permintaan pembahasan soal dari siswa yang menunggu tindak lanjut.</div>`;
+        return;
+      }
+
+      container.innerHTML = reqList.map(r => `
+        <div style="border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:12px; padding:16px; background:#FAFCFB;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; margin-bottom:8px;">
+            <div>
+              <span class="badge badge-warning">${r.jumlah_siswa} Siswa Bertanya</span>
+              <span class="badge badge-info" style="margin-left:6px;">${escapeHtml(r.judul_paket)} • Soal #${escapeHtml(r.no_soal)}</span>
+              <span class="badge badge-neutral" style="margin-left:6px;">${escapeHtml(r.materi)}</span>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline btn-sm"
+                onclick="bukaDetailSoalGuru('${escapeHtml(r.id_paket)}', '${escapeHtml(r.no_soal)}', '${escapeHtml(r.judul_paket)}')">
+                Lihat Soal &amp; Kunci
+              </button>
+              <button type="button" class="btn btn-primary btn-sm"
+                onclick="tandaiRequestSudahDibahas('${escapeHtml(r.id_paket)}', '${escapeHtml(r.no_soal)}')">
+                ✓ Tandai Sudah Dibahas
+              </button>
+            </div>
+          </div>
+          <p style="font-size:13.5px; color:var(--text); margin-bottom:6px;">"${escapeHtml(r.cuplikan)}..."</p>
+          <div style="font-size:12px; color:var(--text-soft);">
+            <strong>Diajukan oleh:</strong> ${escapeHtml((r.daftar_siswa || []).join(', '))}
+          </div>
+        </div>
+      `).join('');
+    }
 
     function renderSemuaPanelGuru() {
       const d = appState.guruMonitoringData || {};
@@ -5293,28 +5384,6 @@ function resolveCbtImageUrl(raw) {
       } catch (e) {}
     }
 
-    function renderTabelRekapKelasGuru() {
-      const d = appState.guruMonitoringData || {};
-      const perKelas = d.rekap_per_kelas || {};
-      const kelas = document.getElementById('filterGuruKelasRekap').value;
-      const list = perKelas[kelas] || [];
-
-      const tbody = document.getElementById('tbodyGuruRekapKelas');
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada data siswa pada kelas ${escapeHtml(kelas)}.</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = list.map(st => `
-        <tr>
-          <td><strong>${escapeHtml(st.nama)}</strong><br><span style="font-size:11.5px; color:var(--text-soft);">NIS: ${escapeHtml(st.nis)}</span></td>
-          <td>${st.total_sesi} Sesi</td>
-          <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
-          <td><strong>${st.rata_skor !== null ? st.rata_skor : '-'}</strong></td>
-          <td>${st.paket_selesai && st.paket_selesai.length ? escapeHtml(st.paket_selesai.join(', ')) : '<span style="color:var(--text-soft);">Belum pernah latihan</span>'}</td>
-        </tr>
-      `).join('');
-    }
   </script>
 </body>
 </html>
