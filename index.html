@@ -5392,10 +5392,10 @@ function resolveCbtImageUrl(raw) {
 
   if (!ssoRole || !ssoUid || !ssoToken) return;
 
-  // Hapus parameter token dari URL browser agar bersih & aman
+  // Bersihkan parameter URL agar rapi
   window.history.replaceState({}, document.title, window.location.pathname);
 
-  // Sesuaikan variabel API_URL dengan konstanta URL Web App Apps Script SIAPTKA Anda
+  // Pastikan API_URL mengarah ke URL Web App Apps Script SIAPTKA Anda
   const endpoint = `${API_URL}?action=sso_login&sso_role=${encodeURIComponent(ssoRole)}&uid=${encodeURIComponent(ssoUid)}&token=${encodeURIComponent(ssoToken)}`;
 
   try {
@@ -5403,18 +5403,32 @@ function resolveCbtImageUrl(raw) {
     const result = await response.json();
 
     if (result.status === 'ok') {
-      if (result.role === 'siswa') {
-        // Sembunyikan layar login & langsung buka dashboard siswa SIAPTKA
-        // Panggil fungsi login sukses siswa milik SIAPTKA Anda, misalnya:
-        // onSiswaLoginSuccess(result);
-      } else if (result.role === 'guru') {
-        // Sembunyikan layar login & langsung aktifkan Mode Guru SIAPTKA
-        // Panggil fungsi aktivasi mode guru milik SIAPTKA Anda, misalnya:
-        // onGuruLoginSuccess(result);
+      // 1. Tutup paksa semua dialog/modal login yang terbuka di halaman SIAPTKA
+      document.querySelectorAll('[id*="login" i], [id*="modal" i], [id*="gate" i]').forEach(el => {
+        if (el.classList.contains('fixed') || el.getAttribute('role') === 'dialog') {
+          el.classList.add('hidden');
+          el.style.display = 'none';
+        }
+      });
+
+      // 2. Simpan sesi SSO ke localStorage / sessionStorage SIAPTKA
+      sessionStorage.setItem('SIAPTKA_SSO_SESSION', JSON.stringify(result));
+
+      // 3. Jalankan fungsi masuk sesuai peran
+      if (result.role === 'guru') {
+        // Panggil fungsi pemuat dashboard guru milik SIAPTKA Anda
+        if (typeof masukModeGuru === 'function') masukModeGuru(result);
+        else if (typeof loadMonitoringGuru === 'function') loadMonitoringGuru(result);
+      } else if (result.role === 'siswa') {
+        // Panggil fungsi pemuat data siswa milik SIAPTKA Anda
+        if (typeof masukModeSiswa === 'function') masukModeSiswa(result);
+        else if (typeof cekLaporanSiswa === 'function') cekLaporanSiswa(result.nisn);
       }
+    } else {
+      alert('Info SSO ATSAR: ' + (result.message || 'Gagal verifikasi SSO'));
     }
   } catch (err) {
-    console.error('Gagal melakukan Auto-Login SSO dari ATSAR:', err);
+    console.error('Gagal memproses SSO dari ATSAR:', err);
   }
 })();
 
