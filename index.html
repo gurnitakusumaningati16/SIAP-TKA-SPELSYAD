@@ -2082,7 +2082,10 @@
             Request Pembahasan Siswa (<span id="guruCountRequest">0</span>)
           </button>
           <button type="button" id="guruPillKelas" class="sub-pill-btn" onclick="switchGuruSubTab('kelas')">
-            Rekap CBT Per Kelas
+            Rekap Kelas &amp; Riwayat Siswa
+          </button>
+          <button type="button" id="guruPillButir" class="sub-pill-btn" onclick="switchGuruSubTab('butir')">
+            Analisis Butir Soal
           </button>
         </div>
 
@@ -2128,17 +2131,23 @@
         </div>
 
         <!-- SUB-TAB GURU 3: REKAP KEAKTIFAN CBT PER KELAS -->
+        <!-- SUB-TAB GURU 3: REKAP KEAKTIFAN CBT & TO PER KELAS -->
         <div id="guruPanelKelas" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
             <p style="font-size:13px; color:var(--text-muted);">
-              Rekapitulasi jumlah sesi latihan mandiri, Daily Streak, dan paket yang telah dikerjakan siswa per rombel.
+              Rekap sesi latihan, Daily Streak, skor tertinggi, serta rincian tanggal pengerjaan per siswa.
             </p>
-            <select id="filterGuruKelasRekap" class="form-control" style="width:auto; min-width:160px; padding:8px 12px;" onchange="renderTabelRekapKelasGuru()">
-              <option value="IX-A">Kelas IX-A</option>
-              <option value="IX-B">Kelas IX-B</option>
-              <option value="IX-C">Kelas IX-C</option>
-              <option value="IX-D">Kelas IX-D</option>
-            </select>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="filterGuruKelasRekap" class="form-control" style="width:auto; min-width:150px; padding:8px 12px;" onchange="renderTabelRekapKelasGuru()">
+                <option value="IX-A">Kelas IX-A</option>
+                <option value="IX-B">Kelas IX-B</option>
+                <option value="IX-C">Kelas IX-C</option>
+                <option value="IX-D">Kelas IX-D</option>
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportRekapKelasCsv()">
+                Export Rekap Kelas (Excel/CSV)
+              </button>
+            </div>
           </div>
           <div class="table-responsive">
             <table>
@@ -2147,18 +2156,46 @@
                   <th>Nama Siswa</th>
                   <th>Total Sesi</th>
                   <th>Daily Streak</th>
-                  <th>Rata-Rata Skor</th>
-                  <th>Paket yang Sudah Dikerjakan</th>
+                  <th>Skor Tertinggi</th>
+                  <th>Rata-Rata</th>
+                  <th>Riwayat &amp; Detail</th>
                 </tr>
               </thead>
               <tbody id="tbodyGuruRekapKelas">
-                <tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Memuat data...</td></tr>
+                <tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Memuat data...</td></tr>
               </tbody>
             </table>
           </div>
         </div>
-      </div>
-    </section>
+
+        <!-- SUB-TAB GURU 4: ANALISIS BUTIR SOAL -->
+        <div id="guruPanelButir" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+            <p style="font-size:13px; color:var(--text-muted);">
+              Persentase ketuntasan setiap butir soal dari paket yang telah dikerjakan siswa.
+            </p>
+            <select id="filterGuruPaketButir" class="form-control" style="width:auto; min-width:240px; padding:8px 12px;" onchange="renderTabelAnalisisButirGuru()">
+              <option value="">Pilih Paket Soal...</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:65px;">No</th>
+                  <th>Materi &amp; Tipe</th>
+                  <th>Cuplikan Soal</th>
+                  <th>Kunci</th>
+                  <th>Benar / Salah</th>
+                  <th>Ketuntasan</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyGuruAnalisisButir">
+                <tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Memuat data analisis butir soal...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
 
   </main>
 
@@ -2268,6 +2305,17 @@
     </div>
   </div>
 
+<!-- MODAL PRATINJAU SOAL LENGKAP & GAMBAR UNTUK GURU -->
+  <div id="guruFullSoalModal" class="modal-backdrop" style="z-index: 2200;" onclick="if(event.target === this) closeGuruFullSoalModal()">
+    <div class="modal-box" style="max-width: 820px; height: auto; max-height: 90vh;">
+      <div class="modal-header">
+        <div class="modal-title" id="guruFullSoalTitle">Detail Butir Soal</div>
+        <button type="button" class="btn btn-ghost-light btn-sm" onclick="closeGuruFullSoalModal()">Tutup</button>
+      </div>
+      <div id="guruFullSoalBody" style="padding: 22px; background: #FFFFFF; overflow-y: auto; flex: 1;"></div>
+    </div>
+  </div>
+
 <!-- MODAL PERBESAR GAMBAR SOAL (LIGHTBOX AMAN SAAT UJIAN) -->
   <div id="cbtImageZoomModal" class="modal-backdrop" style="z-index: 2500; background: rgba(15, 23, 42, 0.88);" onclick="if(event.target === this) closeCbtImageZoom()">
     <div style="background: #FFFFFF; width: 95vw; max-width: 1100px; height: 90vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
@@ -2285,6 +2333,18 @@
       </div>
     </div>
   </div>
+
+  <!-- MODAL DETAIL RIWAYAT HARIAN & TO PER SISWA (WALI KELAS) -->
+  <div id="guruStudentHistoryModal" class="modal-backdrop" style="z-index: 2250;" onclick="if(event.target === this) closeGuruStudentHistory()">
+    <div class="modal-box" style="max-width: 780px; height: auto; max-height: 88vh;">
+      <div class="modal-header">
+        <div class="modal-title" id="guruStudentHistoryTitle">Riwayat Belajar Siswa</div>
+        <button type="button" class="btn btn-ghost-light btn-sm" onclick="closeGuruStudentHistory()">Tutup</button>
+      </div>
+      <div id="guruStudentHistoryBody" style="padding: 20px; background: #FFFFFF; overflow-y: auto; flex: 1;"></div>
+    </div>
+  </div>
+
   <!-- FOOTER -->
   <footer>
     <div class="footer-inner">
@@ -4941,30 +5001,13 @@ function resolveCbtImageUrl(raw) {
     };
 
     function switchGuruSubTab(subName) {
-      document.getElementById('guruPillPrioritas').classList.toggle('active', subName === 'prioritas');
-      document.getElementById('guruPillRequest').classList.toggle('active', subName === 'request');
-      document.getElementById('guruPillKelas').classList.toggle('active', subName === 'kelas');
-
-      document.getElementById('guruPanelPrioritas').style.display = subName === 'prioritas' ? 'block' : 'none';
-      document.getElementById('guruPanelRequest').style.display = subName === 'request' ? 'block' : 'none';
-      document.getElementById('guruPanelKelas').style.display = subName === 'kelas' ? 'block' : 'none';
-    }
-
-    async function loadMonitoringGuruData(forceRefresh) {
-      if (appState.guruMonitoringData && !forceRefresh) {
-        renderSemuaPanelGuru();
-        return;
-      }
-
-      try {
-        const url = `${API_URL}?action=monitoring_guru&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
-        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-        const data = await res.json();
-        if (data.status === 'ok') {
-          appState.guruMonitoringData = data;
-          renderSemuaPanelGuru();
-        }
-      } catch (e) {}
+      ['prioritas', 'request', 'kelas', 'butir'].forEach(key => {
+        const cap = key.charAt(0).toUpperCase() + key.slice(1);
+        const pill = document.getElementById('guruPill' + cap);
+        const panel = document.getElementById('guruPanel' + cap);
+        if (pill) pill.classList.toggle('active', key === subName);
+        if (panel) panel.style.display = key === subName ? 'block' : 'none';
+      });
     }
 
     function renderSemuaPanelGuru() {
@@ -4975,61 +5018,267 @@ function resolveCbtImageUrl(raw) {
       renderTabelPrioritasGuru();
       renderDaftarRequestGuru();
       renderTabelRekapKelasGuru();
+      initFilterAnalisisButirGuru();
     }
 
-    function renderTabelPrioritasGuru() {
+    function renderTabelRekapKelasGuru() {
       const d = appState.guruMonitoringData || {};
-      const list = d.prioritas_pendampingan || [];
-      const kelasFilter = document.getElementById('filterGuruKelasPrioritas').value;
-      const filtered = kelasFilter === 'ALL' ? list : list.filter(x => x.rombel === kelasFilter);
+      const perKelas = d.rekap_per_kelas || {};
+      const kelas = document.getElementById('filterGuruKelasRekap').value;
+      const list = perKelas[kelas] || [];
 
-      const tbody = document.getElementById('tbodyGuruPrioritas');
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Tidak ada siswa yang masuk kriteria prioritas pendampingan pada filter ini.</td></tr>`;
+      const tbody = document.getElementById('tbodyGuruRekapKelas');
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Belum ada data siswa pada kelas ${escapeHtml(kelas)}.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = filtered.map(s => `
+      tbody.innerHTML = list.map((st, idx) => `
         <tr>
-          <td>${escapeHtml(s.nis)}</td>
-          <td><strong>${escapeHtml(s.nama)}</strong></td>
-          <td><span class="badge badge-neutral">${escapeHtml(s.rombel)}</span></td>
-          <td>${s.riwayat_nilai.join(' → ')}</td>
-          <td><strong style="color:var(--danger);">${s.nilai_terakhir.toFixed(2)}</strong></td>
-          <td><span class="badge badge-danger">${escapeHtml(s.alasan)}</span></td>
+          <td><strong>${escapeHtml(st.nama)}</strong><br><span style="font-size:11.5px; color:var(--text-soft);">NIS: ${escapeHtml(st.nis)}</span></td>
+          <td>${st.total_sesi} Sesi</td>
+          <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
+          <td><strong style="color:var(--primary);">${st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-'}</strong></td>
+          <td><strong>${st.rata_skor !== null ? st.rata_skor : '-'}</strong></td>
+          <td>
+            <button type="button" class="btn btn-outline btn-sm" onclick="bukaRiwayatSiswaGuru('${escapeHtml(kelas)}', ${idx})">
+              Lihat Riwayat (${(st.riwayat_cbt_detail || []).length} CBT • ${(st.riwayat_to_detail || []).length} TO)
+            </button>
+          </td>
         </tr>
       `).join('');
     }
 
-    function renderDaftarRequestGuru() {
+    function bukaRiwayatSiswaGuru(kelas, idx) {
       const d = appState.guruMonitoringData || {};
-      const list = d.request_pembahasan || [];
-      const container = document.getElementById('guruRequestListContainer');
+      const st = ((d.rekap_per_kelas || {})[kelas] || [])[idx];
+      if (!st) return;
 
+      document.getElementById('guruStudentHistoryTitle').textContent = `${st.nama} (${kelas}) — Riwayat Daily Streak, CBT & TO`;
+      const cbtRows = st.riwayat_cbt_detail || [];
+      const toRows = st.riwayat_to_detail || [];
+
+      document.getElementById('guruStudentHistoryBody').innerHTML = `
+        <h4 style="font-size:14px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
+          1. Riwayat Pengerjaan Daily Streak &amp; Latihan Mandiri CBT
+        </h4>
+        <div class="table-responsive" style="margin-bottom:18px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu Pengerjaan</th>
+                <th>Paket Soal</th>
+                <th>Mapel</th>
+                <th>Benar</th>
+                <th>Skor</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${cbtRows.length ? cbtRows.map(r => `
+                <tr>
+                  <td>${escapeHtml(r.waktu)}</td>
+                  <td><strong>${escapeHtml(r.judul_paket)}</strong></td>
+                  <td>${escapeHtml(r.mapel)}</td>
+                  <td>${r.benar}/${r.total_soal}</td>
+                  <td><strong style="color:${r.skor >= 65 ? 'var(--success)' : 'var(--danger)'};">${r.skor}</strong></td>
+                </tr>
+              `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada riwayat pengerjaan CBT / Daily Streak.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 style="font-size:14px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
+          2. Riwayat Capaian Try Out (TO) Resmi
+        </h4>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Tahap TO</th>
+                <th>Tanggal</th>
+                <th>Literasi</th>
+                <th>Numerasi</th>
+                <th>Rata-Rata</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${toRows.length ? toRows.map(t => `
+                <tr>
+                  <td><strong>${escapeHtml(t.nama_to)}</strong></td>
+                  <td>${escapeHtml(t.tanggal)}</td>
+                  <td>${t.literasi !== null ? t.literasi.toFixed(2) : '-'}</td>
+                  <td>${t.numerasi !== null ? t.numerasi.toFixed(2) : '-'}</td>
+                  <td><strong>${t.rata !== null ? t.rata.toFixed(2) : '-'}</strong></td>
+                </tr>
+              `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada data nilai Try Out resmi.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById('guruStudentHistoryModal').classList.add('open');
+    }
+
+    function closeGuruStudentHistory() {
+      document.getElementById('guruStudentHistoryModal').classList.remove('open');
+    }
+
+    function exportRekapKelasCsv() {
+      const d = appState.guruMonitoringData || {};
+      const kelas = document.getElementById('filterGuruKelasRekap').value;
+      const list = (d.rekap_per_kelas || {})[kelas] || [];
       if (!list.length) {
-        container.innerHTML = `<div class="empty-state">Belum ada pengajuan pembahasan soal baru dari siswa.</div>`;
+        alert('Tidak ada data siswa pada kelas yang dipilih.');
         return;
       }
 
-      container.innerHTML = list.map(req => `
-        <div style="border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:12px; padding:16px; background:#FAFCFB;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:8px;">
-            <div>
-              <span class="badge badge-warning">Diajukan oleh ${req.jumlah_siswa} Siswa</span>
-              <span class="badge badge-info" style="margin-left:6px;">${escapeHtml(req.materi)}</span>
-              <h4 style="font-size:15px; font-weight:800; margin-top:6px;">${escapeHtml(req.judul_paket)} — Soal No. ${escapeHtml(req.no_soal)}</h4>
-            </div>
-            <button type="button" class="btn btn-primary btn-sm"
-              onclick="tandaiRequestSudahDibahas('${escapeHtml(req.id_paket)}', '${escapeHtml(req.no_soal)}')">
-              ✓ Tandai Sudah Dibahas di Kelas
-            </button>
-          </div>
-          <p style="font-size:13.5px; color:var(--text); margin-bottom:8px;">"${escapeHtml(req.cuplikan)}..."</p>
-          <div style="font-size:12px; color:var(--text-soft);">
-            <strong>Siswa yang bertanya:</strong> ${escapeHtml(req.daftar_siswa.join(', '))}
-          </div>
+      const headers = ['NIS', 'Nama Siswa', 'Kelas', 'Total Sesi CBT', 'Daily Streak (Hari)', 'Skor Tertinggi CBT', 'Rata-Rata CBT', 'Nilai TO Terakhir', 'Daftar Paket Selesai'];
+      const rows = list.map(st => {
+        const lastTo = (st.riwayat_to_detail && st.riwayat_to_detail.length)
+          ? st.riwayat_to_detail[st.riwayat_to_detail.length - 1].rata
+          : '';
+        return [
+          st.nis,
+          st.nama,
+          kelas,
+          st.total_sesi,
+          st.streak || 0,
+          st.skor_tertinggi !== null ? st.skor_tertinggi : '',
+          st.rata_skor !== null ? st.rata_skor : '',
+          lastTo,
+          (st.paket_selesai || []).join(' | ')
+        ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(';');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Rekap_TKA_CBT_${kelas}_${appState.periode || '2026-27'}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function initFilterAnalisisButirGuru() {
+      const d = appState.guruMonitoringData || {};
+      const paketArr = d.analisis_butir_soal || [];
+      const sel = document.getElementById('filterGuruPaketButir');
+      if (!sel) return;
+
+      if (!paketArr.length) {
+        sel.innerHTML = `<option value="">Belum ada paket yang dikerjakan siswa</option>`;
+        document.getElementById('tbodyGuruAnalisisButir').innerHTML =
+          `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Belum ada data pengerjaan soal untuk dianalisis.</td></tr>`;
+        return;
+      }
+
+      sel.innerHTML = paketArr.map((p, idx) =>
+        `<option value="${idx}">${escapeHtml(p.judul_paket)} (${p.total_pengerjaan}x dikerjakan)</option>`
+      ).join('');
+      renderTabelAnalisisButirGuru();
+    }
+
+    function renderTabelAnalisisButirGuru() {
+      const d = appState.guruMonitoringData || {};
+      const paketArr = d.analisis_butir_soal || [];
+      const idx = parseInt(document.getElementById('filterGuruPaketButir').value || '0', 10);
+      const paket = paketArr[idx];
+      const tbody = document.getElementById('tbodyGuruAnalisisButir');
+
+      if (!paket || !paket.butir || !paket.butir.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Data butir soal tidak tersedia.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = paket.butir.map(b => {
+        const badgeCls = b.persen_benar >= 70 ? 'badge-success' : (b.persen_benar >= 50 ? 'badge-warning' : 'badge-danger');
+        return `
+          <tr>
+            <td><strong>#${b.no_soal}</strong></td>
+            <td>${escapeHtml(b.materi)}<br><span style="font-size:11.5px; color:var(--text-soft);">${escapeHtml(b.tipe)}</span></td>
+            <td>${escapeHtml(b.pertanyaan.substring(0, 95))}${b.pertanyaan.length > 95 ? '...' : ''}</td>
+            <td><strong>${escapeHtml(b.kunci)}</strong></td>
+            <td><span style="color:var(--success); font-weight:700;">${b.jumlah_benar} Benar</span> • <span style="color:var(--danger);">${b.jumlah_salah} Salah</span></td>
+            <td><span class="badge ${badgeCls}">${b.persen_benar}% Tuntas</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function bukaDetailSoalGuru(idPaket, noSoal, judulPaket) {
+      const modal = document.getElementById('guruFullSoalModal');
+      const titleEl = document.getElementById('guruFullSoalTitle');
+      const bodyEl = document.getElementById('guruFullSoalBody');
+
+      titleEl.textContent = `${judulPaket || idPaket} — Soal No. ${noSoal}`;
+      bodyEl.innerHTML = `<div class="loader-wrap"><div class="spinner"></div><p>Memuat detail soal dan gambar...</p></div>`;
+      modal.classList.add('open');
+
+      if (!appState.cbtPaketList || !appState.cbtPaketList.length) {
+        try {
+          const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
+          const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+          const data = await res.json();
+          if (data && Array.isArray(data.paket)) appState.cbtPaketList = data.paket;
+        } catch (e) {}
+      }
+
+      const paket = (appState.cbtPaketList || []).find(p => String(p.id_paket).trim() === String(idPaket).trim());
+      const noNum = parseInt(noSoal, 10);
+      const soal = paket && Array.isArray(paket.soal)
+        ? (paket.soal.find(s => Number(s.no) === noNum) || paket.soal[noNum - 1])
+        : null;
+
+      if (!soal) {
+        bodyEl.innerHTML = `<div class="alert alert-warning">Detail lengkap butir soal tidak ditemukan di paket aktif (kemungkinan paket telah dinonaktifkan atau nomor soal berubah).</div>`;
+        return;
+      }
+
+      const imgSrc = soal.gambar_url ? resolveCbtImageUrl(soal.gambar_url) : '';
+      const rawIdMatch = soal.gambar_url ? String(soal.gambar_url).match(/[-\w]{25,}/) : null;
+      const fallbackSrc = rawIdMatch ? `https://drive.google.com/thumbnail?id=${rawIdMatch[0]}&sz=w1000` : '';
+      const opsiKeys = getActiveOpsiKeys(soal);
+
+      bodyEl.innerHTML = `
+        <div style="margin-bottom:10px;">
+          <span class="badge badge-info">Tipe: ${escapeHtml(getTipeSoal(soal))}</span>
+          <span class="badge badge-neutral" style="margin-left:6px;">Materi: ${escapeHtml(soal.materi || paket.mapel || '-')}</span>
         </div>
-      `).join('');
+        ${soal.stimulus ? `<div class="stimulus-box">${escapeHtml(soal.stimulus)}</div>` : ''}
+        ${imgSrc ? `
+          <div style="margin-bottom:14px; text-align:center;">
+            <img src="${escapeHtml(imgSrc)}"
+                 onerror="if(this.dataset.retried!=='1' && '${escapeHtml(fallbackSrc)}'){this.dataset.retried='1';this.src='${escapeHtml(fallbackSrc)}';}"
+                 alt="Ilustrasi Soal"
+                 style="max-width:100%; max-height:420px; border-radius:10px; border:1px solid var(--border); background:#FFFFFF;" />
+          </div>
+        ` : ''}
+        <div style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:12px;">
+          ${escapeHtml(soal.pertanyaan)}
+        </div>
+        ${opsiKeys.length ? `
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            ${opsiKeys.map(k => `
+              <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:#F8FAFC; font-size:13.5px;">
+                <strong>${k}.</strong> ${escapeHtml(soal.opsi[k])}
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div style="background:#F0FDF4; border:1px solid var(--primary-border); padding:12px 14px; border-radius:10px; font-size:13.5px; margin-bottom:10px;">
+          <strong>Kunci Jawaban:</strong> <span style="color:var(--success); font-weight:800;">${escapeHtml(soal.kunci || '-')}</span>
+        </div>
+        ${soal.pembahasan ? `
+          <div style="background:#FFFBEB; border:1px solid #FDE68A; padding:12px 14px; border-radius:10px; font-size:13.5px; color:#78350F;">
+            <strong>Pembahasan:</strong> ${escapeHtml(soal.pembahasan)}
+          </div>
+        ` : ''}
+      `;
+    }
+
+    function closeGuruFullSoalModal() {
+      document.getElementById('guruFullSoalModal').classList.remove('open');
+      document.getElementById('guruFullSoalBody').innerHTML = '';
     }
 
     async function tandaiRequestSudahDibahas(idPaket, noSoal) {
