@@ -2055,6 +2055,23 @@
           </div>
         </div>
 
+        <!-- KARTU ARENA DUEL 1V1 (MUNCUL JIKA ADA TAUTAN TANTANGAN) -->
+<div id="duelChallengeBanner" style="display:none; background:linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%); border:2px solid #6366F1; border-radius:14px; padding:18px 20px; margin-bottom:18px; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+  <div>
+    <span class="badge" style="background:#4F46E5; color:#FFFFFF; margin-bottom:6px;">⚔️ TANTANGAN DUEL 1V1 MICRO DRILL</span>
+    <h3 id="duelBannerTitle" style="font-size:17px; font-weight:800; color:#1E1B4B; margin-bottom:2px;">-</h3>
+    <p id="duelBannerDesc" style="font-size:13px; color:#3730A3;">-</p>
+  </div>
+  <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <button type="button" id="btnTerimaDuel" class="btn btn-primary" style="background:#4F46E5; border-color:#4F46E5;">
+      Terima Tantangan &amp; Mulai
+    </button>
+    <button type="button" class="btn btn-outline btn-sm" onclick="batalModeDuel()">
+      Abaikan
+    </button>
+  </div>
+</div>
+
         <!-- BANNER MICRO DRILL HARIAN -->
         <div id="microDrillBannerBox" class="micro-drill-hero" style="display:none;">
           <div>
@@ -2120,6 +2137,26 @@
             <button class="btn btn-outline btn-sm no-print" data-html2canvas-ignore="true" onclick="kembaliKeLobbyCBT()">&larr; Pilih Paket Lain</button>
           </div>
 
+          <!-- KARTU HASIL DUEL 1V1 HEAD-TO-HEAD -->
+<div id="cbtDuelResultCard" style="display:none; border-radius:14px; padding:18px; margin-bottom:18px; border:2px solid #6366F1; background:#F8FAFC;">
+  <div id="cbtDuelVerdictBanner" style="font-size:17px; font-weight:800; margin-bottom:12px; text-align:center;">-</div>
+  <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:12px; align-items:center; text-align:center;">
+    <div style="background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:12px;">
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-soft);">PENANTANG</div>
+      <div id="duelP1Name" style="font-size:15px; font-weight:800; color:var(--text); margin:2px 0;">-</div>
+      <div id="duelP1Score" style="font-size:24px; font-weight:800; color:#4F46E5;">0</div>
+      <div id="duelP1Time" style="font-size:12px; color:var(--text-muted);">-</div>
+    </div>
+    <div style="font-size:18px; font-weight:900; color:#64748B;">VS</div>
+    <div style="background:#FFFFFF; border:1px solid var(--border); border-radius:10px; padding:12px;">
+      <div style="font-size:11.5px; font-weight:700; color:var(--text-soft);">ANDA</div>
+      <div id="duelP2Name" style="font-size:15px; font-weight:800; color:var(--text); margin:2px 0;">-</div>
+      <div id="duelP2Score" style="font-size:24px; font-weight:800; color:var(--primary);">0</div>
+      <div id="duelP2Time" style="font-size:12px; color:var(--text-muted);">-</div>
+    </div>
+  </div>
+</div>
+
           <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr);">
             <div class="kpi-card">
               <div class="kpi-label">Skor Akhir</div>
@@ -2161,10 +2198,13 @@
           <p style="font-size:13.5px; color:var(--text-muted);">
             Unduh dokumen lengkap berisi <strong>Skor Akhir, Analisis Penguasaan Materi, Kunci Jawaban, serta Pembahasan Setiap Soal</strong> dalam format PDF untuk bahan belajar mandiri di rumah.
           </p>
-          <div class="cbt-bottom-share-actions">
-            <button type="button" id="btnDownloadCbtPdf" class="btn btn-primary" style="padding:12px 22px; font-size:14.5px;" onclick="downloadCbtResultPdf()">
-              Download PDF Hasil Pembahasan &amp; Analisis TO
-            </button>
+          <div class="cbt-bottom-share-actions"> 
+          <button type="button" class="btn btn-accent" style="background:#4F46E5; color:#FFFFFF; padding:12px 20px; font-size:14.5px;" onclick="buatDanKirimTantanganDuel()">
+            ⚔️ Tantang Teman Duel 1v1 (WhatsApp)
+          </button>
+          <button type="button" id="btnDownloadCbtPdf" class="btn btn-primary" style="padding:12px 22px; font-size:14.5px;" onclick="downloadCbtResultPdf()">
+            Download PDF Hasil Pembahasan &amp; Analisis TO
+          </button>
             <a id="btnBottomShareWa" href="#" target="_blank" rel="noopener" class="btn btn-outline" style="border-color:#15803D; color:#15803D;" onclick="handleSharePdfAction('wa')">
               Kirim via WhatsApp
             </a>
@@ -5978,6 +6018,162 @@
       }
       return false;
     }
+
+   /* =====================================================================
+       FITUR DUEL 1V1 ASYNCHRONOUS (MICRO DRILL & PAKET CBT)
+       ===================================================================== */
+    const DUEL_SESSION_KEY = 'tka_active_duel_challenge_v1';
+
+    function cekParameterDuelDariUrl() {
+      try {
+        const urlParams = new URLSearchParams(window.location.search);
+        const duelToken = urlParams.get('duel');
+        if (!duelToken) return;
+
+        // Bersihkan parameter dari address bar agar rapi
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+
+        const decoded = JSON.parse(decodeURIComponent(escape(atob(duelToken))));
+        if (decoded && decoded.pid && decoded.nama) {
+          sessionStorage.setItem(DUEL_SESSION_KEY, JSON.stringify(decoded));
+        }
+      } catch (e) {
+        console.warn('Kode tantangan duel tidak valid:', e);
+      }
+    }
+
+    function renderBannerDuelJikaAda() {
+      const banner = document.getElementById('duelChallengeBanner');
+      if (!banner) return;
+
+      let duelData = null;
+      try {
+        const raw = sessionStorage.getItem(DUEL_SESSION_KEY);
+        if (raw) duelData = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!duelData || !duelData.pid) {
+        banner.style.display = 'none';
+        return;
+      }
+
+      const pktIdx = (appState.cbtPaketList || []).findIndex(
+        p => String(p.id_paket).trim() === String(duelData.pid).trim()
+      );
+
+      if (pktIdx === -1) {
+        banner.style.display = 'none';
+        return;
+      }
+
+      const paket = appState.cbtPaketList[pktIdx];
+      document.getElementById('duelBannerTitle').textContent =
+        `${duelData.nama} menantangmu pada "${paket.judul}"!`;
+      document.getElementById('duelBannerDesc').innerHTML =
+        `Target Skor Lawan: <strong>${duelData.skor} poin</strong> • Waktu Pengerjaan Lawan: <strong>${escapeHtml(duelData.durasi)}</strong>. Kalahkan skornya sekarang!`;
+
+      document.getElementById('btnTerimaDuel').onclick = () => {
+        mulaiPaketCBT(pktIdx);
+      };
+      banner.style.display = 'flex';
+    }
+
+    function batalModeDuel() {
+      sessionStorage.removeItem(DUEL_SESSION_KEY);
+      const banner = document.getElementById('duelChallengeBanner');
+      if (banner) banner.style.display = 'none';
+    }
+
+    function buatDanKirimTantanganDuel() {
+      const payload = appState.cbtLastResultData;
+      if (!payload || !payload.paket) return;
+
+      const duelObj = {
+        pid: String(payload.paket.id_paket || '').trim(),
+        judul: String(payload.paket.judul || 'Micro Drill TKA').trim(),
+        nama: String(payload.student.nama || 'Temanmu').trim(),
+        skor: Number(payload.skor || 0),
+        detik: Math.max(1, Math.round((Date.now() - (appState.cbtStartTimestamp || Date.now())) / 1000)),
+        durasi: String(payload.durasiTeks || '-')
+      };
+
+      const token = btoa(unescape(encodeURIComponent(JSON.stringify(duelObj))));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const duelUrl = `${baseUrl}?duel=${encodeURIComponent(token)}`;
+
+      const pesanWa = [
+        `⚔️ *TANTANGAN DUEL 1V1 MICRO DRILL TKA* ⚔️`,
+        ``,
+        `Aku baru saja menyelesaikan *${duelObj.judul}* di Portal TKA SMP Al-Irsyad Surabaya dengan skor *${duelObj.skor}* (${duelObj.durasi})!`,
+        ``,
+        `Berani kalahkan skorku? Klik tautan tantangan di bawah ini dan login dengan NISN-mu:`,
+        `${duelUrl}`
+      ].join('\n');
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(pesanWa)}`, '_blank', 'noopener');
+    }
+
+    // Kaitkan otomatis ke alur halaman dan hasil CBT yang sudah ada
+    cekParameterDuelDariUrl();
+
+    const _origRenderDaftarPaketCBT = renderDaftarPaketCBT;
+    renderDaftarPaketCBT = function(paketList) {
+      _origRenderDaftarPaketCBT(paketList);
+      renderBannerDuelJikaAda();
+    };
+
+    const _origRenderHasilCBT = renderHasilDanPembahasanCBT;
+    renderHasilDanPembahasanCBT = function(payload, showModal) {
+      _origRenderHasilCBT(payload, showModal);
+
+      const duelCard = document.getElementById('cbtDuelResultCard');
+      if (!duelCard) return;
+
+      let duelData = null;
+      try {
+        const raw = sessionStorage.getItem(DUEL_SESSION_KEY);
+        if (raw) duelData = JSON.parse(raw);
+      } catch (e) {}
+
+      if (!duelData || String(duelData.pid).trim() !== String(payload.paket.id_paket).trim()) {
+        duelCard.style.display = 'none';
+        return;
+      }
+
+      const skorLawan = Number(duelData.skor || 0);
+      const skorSaya = Number(payload.skor || 0);
+      const verdictEl = document.getElementById('cbtDuelVerdictBanner');
+
+      if (skorSaya > skorLawan) {
+        duelCard.style.borderColor = '#059669';
+        duelCard.style.background = '#ECFDF5';
+        verdictEl.style.color = '#065F46';
+        verdictEl.textContent = `🏆 SELAMAT! Kamu Menang Duel Melawan ${duelData.nama}!`;
+      } else if (skorSaya === skorLawan) {
+        duelCard.style.borderColor = '#D97706';
+        duelCard.style.background = '#FFFBEB';
+        verdictEl.style.color = '#92400E';
+        verdictEl.textContent = `🤝 HASIL SERI! Skormu Seimbang dengan ${duelData.nama}!`;
+      } else {
+        duelCard.style.borderColor = '#DC2626';
+        duelCard.style.background = '#FEF2F2';
+        verdictEl.style.color = '#991B1B';
+        verdictEl.textContent = `🔥 HAMPIR! ${duelData.nama} Masih Unggul ${skorLawan - skorSaya} Poin. Coba Lagi!`;
+      }
+
+      document.getElementById('duelP1Name').textContent = duelData.nama;
+      document.getElementById('duelP1Score').textContent = skorLawan;
+      document.getElementById('duelP1Time').textContent = `Waktu: ${duelData.durasi}`;
+
+      document.getElementById('duelP2Name').textContent = payload.student.nama;
+      document.getElementById('duelP2Score').textContent = skorSaya;
+      document.getElementById('duelP2Time').textContent = `Waktu: ${payload.durasiTeks}`;
+
+      duelCard.style.display = 'block';
+      sessionStorage.removeItem(DUEL_SESSION_KEY);
+    };
+
   </script>
 </body>
 </html>
