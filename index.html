@@ -4058,9 +4058,13 @@
       closeCbtStartModal();
 
       const randomizedPaket = {
-        ...basePaket,
-        soal: shuffleArray(basePaket.soal)
-      };
+  ...basePaket,
+  soal: shuffleArray(basePaket.soal).map((s, idx) => ({
+    ...s,
+    source_paket_id: s.source_paket_id || basePaket.id_paket,
+    no_soal_asli: s.no || s.no_soal_asli || (idx + 1)
+  }))
+};
 
       const durasiDetik = (Number(basePaket.durasi_menit) || 30) * 60;
       const now = Date.now();
@@ -4657,7 +4661,6 @@ function resolveCbtImageUrl(raw) {
             </div>
             ${s.pembahasan ? `<div style="background:#FFFFFF; border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:13px; color:var(--text-muted); margin-bottom:10px;"><strong>Pembahasan:</strong> ${escapeHtml(s.pembahasan)}</div>` : ''}
             <div style="display:flex; justify-content:flex-end;" data-html2canvas-ignore="true">
-              <button type="button" class="btn-req-guru"
                 <button type="button" class="btn-req-guru"
                 onclick="ajukanPembahasanKeGuru(this, '${escapeHtml(s.source_paket_id || paket.id_paket || '-')}', '${escapeHtml(paket.judul || '-')}', '${s.no || s.no_soal_asli || (i + 1)}', '${matLabel}', '${escapeHtml(String(s.pertanyaan || '').substring(0, 160))}')">
                 ? Masih bingung soal ini? Ajukan ke Guru
