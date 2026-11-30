@@ -1867,6 +1867,40 @@
       </div>
     </section>
 
+     <!-- RADAR PENGUASAAN MATERI LITERASI & NUMERASI -->
+<div id="radarMateriCard" style="display:none; background:#FFFFFF; border:1px solid var(--border); border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 2px 10px rgba(0,0,0,0.03);">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+    <div>
+      <h3 style="font-size:17px; color:var(--primary); margin:0 0 4px 0;">Radar Penguasaan Materi (Literasi &amp; Numerasi)</h3>
+      <p style="font-size:13px; color:var(--text-soft); margin:0;">Analisis otomatis ketuntasan tiap sub-materi berdasarkan seluruh sesi latihan mandiri CBT yang telah dikerjakan.</p>
+    </div>
+    <span class="badge badge-info" id="radarMateriSummaryBadge">Menghitung...</span>
+  </div>
+
+  <!-- Kotak Rekomendasi Prioritas Belajar -->
+  <div id="radarRekomendasiBox" style="background:#FFFBEB; border:1px solid #FDE68A; border-left:4px solid #D97706; border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:13.5px; color:#92400E;">
+  </div>
+
+  <!-- Grid 2 Kolom: Literasi & Numerasi -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px;">
+    <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
+      <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+        <span>📖 Kompetensi Literasi</span>
+        <span id="radarAvgLit" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
+      </div>
+      <div id="radarListLiterasi" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+
+    <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
+      <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+        <span>🔢 Kompetensi Numerasi</span>
+        <span id="radarAvgNum" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
+      </div>
+      <div id="radarListNumerasi" style="display:flex; flex-direction:column; gap:10px;"></div>
+    </div>
+  </div>
+</div>
+
     <!-- ============================================================
          TAB 3: KISI-KISI TKA (RINGKAS PER MAPEL + PENAMPIL DOKUMEN FULL)
          ============================================================ -->
@@ -3274,6 +3308,7 @@
           `).join('');
         }
       }
+      renderRadarPenguasaanMateri(data.cbt_progress);
 
       const cardTKA = document.getElementById('cardHasilTKA');
       const kontenTKA = document.getElementById('kontenHasilTKA');
@@ -5102,6 +5137,150 @@ function resolveCbtImageUrl(raw) {
           </div>
         </div>
       `).join('');
+    }
+async function renderRadarPenguasaanMateri(cbtProgress) {
+      const card = document.getElementById('radarMateriCard');
+      if (!card) return;
+
+      const riwayat = (cbtProgress && Array.isArray(cbtProgress.riwayat_cbt)) ? cbtProgress.riwayat_cbt : [];
+      const soalSalahList = (cbtProgress && Array.isArray(cbtProgress.soal_salah)) ? cbtProgress.soal_salah : [];
+
+      if (!riwayat.length) {
+        card.style.display = 'none';
+        return;
+      }
+
+      // Pastikan katalog paket latihan sudah dimuat agar tahu materi tiap nomor soal
+      if (!appState.paketLatihan || !appState.paketLatihan.length) {
+        try {
+          const res = await fetch(`${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`);
+          const d = await res.json();
+          if (d && d.status === 'ok') appState.paketLatihan = d.paket || [];
+        } catch (e) {
+          console.warn('Gagal memuat katalog soal untuk radar materi:', e);
+        }
+      }
+
+      const paketMap = {};
+      (appState.paketLatihan || []).forEach(p => {
+        paketMap[String(p.id_paket).trim()] = p;
+      });
+
+      // Hitung jumlah pengerjaan per paket (abaikan REMEDIAL-PRIBADI)
+      const countPaketDikerjakan = {};
+      riwayat.forEach(r => {
+        const pid = String(r.id_paket || '').trim();
+        if (pid && pid !== '-' && pid !== 'REMEDIAL-PRIBADI') {
+          countPaketDikerjakan[pid] = (countPaketDikerjakan[pid] || 0) + 1;
+        }
+      });
+
+      // Petakan soal salah ke format "id_paket::no_soal"
+      const salahSet = new Set(
+        soalSalahList.map(tok => {
+          const parts = String(tok).split(':');
+          return parts.length === 2 ? `${parts[0].trim()}::${parts[1].trim()}` : '';
+        }).filter(Boolean)
+      );
+
+      // Agregasi per Mapel (Literasi / Numerasi) dan Materi
+      const stats = { Literasi: {}, Numerasi: {} };
+
+      Object.keys(countPaketDikerjakan).forEach(pid => {
+        const pkt = paketMap[pid];
+        if (!pkt || !Array.isArray(pkt.soal)) return;
+
+        const sesiCount = countPaketDikerjakan[pid];
+        const mapelRaw = String(pkt.mapel || '').toLowerCase();
+        const defaultKategori = mapelRaw.includes('num') ? 'Numerasi' : 'Literasi';
+
+        pkt.soal.forEach(s => {
+          const materiNama = String(s.materi || 'Umum').trim();
+          const mLower = materiNama.toLowerCase();
+          const kategori = (mLower.includes('num') || mLower.includes('aljabar') || mLower.includes('geometri') || mLower.includes('bilangan') || mLower.includes('statistika'))
+            ? 'Numerasi'
+            : (mLower.includes('lit') || mLower.includes('teks') || mLower.includes('bacaan') || mLower.includes('sastra') ? 'Literasi' : defaultKategori);
+
+          if (!stats[kategori][materiNama]) {
+            stats[kategori][materiNama] = { total: 0, salah: 0 };
+          }
+          stats[kategori][materiNama].total += sesiCount;
+          if (salahSet.has(`${pid}::${s.no}`)) {
+            stats[kategori][materiNama].salah += 1;
+          }
+        });
+      });
+
+      const buildListHtml = (objMateri, containerId, avgBadgeId) => {
+        const el = document.getElementById(containerId);
+        const badgeEl = document.getElementById(avgBadgeId);
+        const entries = Object.keys(objMateri).map(nama => {
+          const item = objMateri[nama];
+          const benar = Math.max(0, item.total - item.salah);
+          const persen = item.total > 0 ? Math.round((benar / item.total) * 100) : 0;
+          return { nama, total: item.total, benar, persen };
+        }).sort((a, b) => a.persen - b.persen); // Urutkan dari yang terlemah di atas
+
+        if (!entries.length) {
+          el.innerHTML = `<div style="font-size:13px; color:var(--text-soft);">Belum ada data latihan untuk kompetensi ini.</div>`;
+          badgeEl.textContent = 'Belum ada data';
+          return [];
+        }
+
+        const avg = Math.round(entries.reduce((acc, x) => acc + x.persen, 0) / entries.length);
+        badgeEl.textContent = `Rata-rata: ${avg}%`;
+
+        el.innerHTML = entries.map(m => {
+          const warnaBar = m.persen >= 75 ? '#15803D' : (m.persen >= 55 ? '#D97706' : '#DC2626');
+          const labelStatus = m.persen >= 75 ? 'Kuat' : (m.persen >= 55 ? 'Cukup' : 'Perlu Penguatan');
+          return `
+            <div>
+              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+                <span style="font-weight:600; color:var(--text);">${escapeHtml(m.nama)}</span>
+                <span style="font-weight:700; color:${warnaBar};">${m.persen}% <small style="font-weight:500;">(${labelStatus})</small></span>
+              </div>
+              <div style="width:100%; height:8px; background:#E5E7EB; border-radius:99px; overflow:hidden;">
+                <div style="width:${m.persen}%; height:100%; background:${warnaBar}; border-radius:99px; transition:width 0.4s ease;"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return entries;
+      };
+
+      const litList = buildListHtml(stats.Literasi, 'radarListLiterasi', 'radarAvgLit');
+      const numList = buildListHtml(stats.Numerasi, 'radarListNumerasi', 'radarAvgNum');
+      const semuaMateri = [...litList, ...numList];
+
+      if (!semuaMateri.length) {
+        card.style.display = 'none';
+        return;
+      }
+
+      // Susun narasi rekomendasi otomatis untuk materi di bawah 70%
+      const materiLemah = semuaMateri.filter(m => m.persen < 70).sort((a, b) => a.persen - b.persen);
+      const rekBox = document.getElementById('radarRekomendasiBox');
+      const sumBadge = document.getElementById('radarMateriSummaryBadge');
+
+      sumBadge.textContent = `${semuaMateri.length} Topik Dianalisis`;
+
+      if (materiLemah.length > 0) {
+        const topFokus = materiLemah.slice(0, 3).map(m => `<strong>${escapeHtml(m.nama)} (${m.persen}%)</strong>`).join(', ');
+        rekBox.style.background = '#FFFBEB';
+        rekBox.style.borderColor = '#FDE68A';
+        rekBox.style.borderLeftColor = '#D97706';
+        rekBox.style.color = '#92400E';
+        rekBox.innerHTML = `🎯 <strong>Prioritas Pendalaman Ananda:</strong> Fokuskan latihan ulang pada materi ${topFokus}. Buka tab <em>Latihan Mandiri CBT → Latihan Ulang Soal Salah</em> untuk menuntaskan soal-soal pada topik tersebut.`;
+      } else {
+        rekBox.style.background = '#ECFDF5';
+        rekBox.style.borderColor = '#A7F3D0';
+        rekBox.style.borderLeftColor = '#0B4D3B';
+        rekBox.style.color = '#065F46';
+        rekBox.innerHTML = `🌟 <strong>Penguasaan Sangat Baik:</strong> Seluruh topik Literasi dan Numerasi yang sudah dilatih berada di atas 70%. Pertahankan konsistensi melalui Daily Streak harian!`;
+      }
+
+      card.style.display = 'block';
     }
 
     function renderSemuaPanelGuru() {
