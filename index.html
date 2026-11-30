@@ -2581,11 +2581,15 @@
 
     function hitungKoleksiBadgeSiswa() {
       const rep = appState.lastStudentReport || {};
-      const prog = appState.siswaProgress || rep.cbt_progress || {};
-      const riwayatCbt = Array.isArray(prog.riwayat_cbt) ? prog.riwayat_cbt : [];
+      const prog = appState.siswaProgress || {};
+      const repCbt = rep.cbt_progress || {};
+
+      const riwayatCbt = (Array.isArray(prog.riwayat_cbt) && prog.riwayat_cbt.length)
+        ? prog.riwayat_cbt
+        : (Array.isArray(repCbt.riwayat_cbt) ? repCbt.riwayat_cbt : []);
       const riwayatTo = Array.isArray(rep.riwayat_to) ? rep.riwayat_to : [];
-      const streak = Number(prog.streak || 0);
-      const rawSalah = prog.soal_salah || [];
+      const streak = Number(prog.streak || repCbt.streak || 0);
+      const rawSalah = prog.soal_salah || repCbt.soal_salah || [];
       const soalSalahArr = Array.isArray(rawSalah)
         ? rawSalah
         : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
@@ -2836,8 +2840,12 @@
         document.getElementById('inputNisn').value = s.nisn;
         document.getElementById('btnCekSiswaLain').style.display = 'none';
         sessionStorage.setItem('tka_siswa_auth', JSON.stringify({ nis: s.nis, nisn: s.nisn }));
-        fetchLaporanSiswa(s.nis, s.nisn, true);
-        loadProgressDanLeaderboardSiswa(s.nis, s.nisn);
+        Promise.all([
+          fetchLaporanSiswa(s.nis, s.nisn, true),
+          loadProgressDanLeaderboardSiswa(s.nis, s.nisn)
+        ]).then(() => {
+          renderStudentBadgesUI();
+        });
       } else {
         label.textContent = 'Mode Guru / Kurikulum';
         if (navGuru) navGuru.style.display = 'inline-flex';
