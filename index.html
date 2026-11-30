@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <style>
     :root {
@@ -1861,45 +1862,49 @@
               <div class="card-title">Rekapitulasi Hasil Tes Kemampuan Akademik (TKA)</div>
               <div class="card-subtitle">Hasil resmi pelaksanaan TKA</div>
             </div>
-          </div>
           <div id="kontenHasilTKA"></div>
+        </div>
+
+        <!-- RADAR PENGUASAAN MATERI LITERASI & NUMERASI (DI DALAM tab-laporan) -->
+        <div id="radarMateriCard" style="display:none; background:#FFFFFF; border:1px solid var(--border); border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 2px 10px rgba(0,0,0,0.03);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+            <div>
+              <h3 style="font-size:17px; color:var(--primary); margin:0 0 4px 0;">Radar Penguasaan Materi (Literasi &amp; Numerasi)</h3>
+              <p style="font-size:13px; color:var(--text-soft); margin:0;">Analisis otomatis ketuntasan tiap sub-materi berdasarkan seluruh sesi latihan mandiri CBT yang telah dikerjakan.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="badge badge-info" id="radarMateriSummaryBadge">Menghitung...</span>
+              <button type="button" class="btn btn-primary btn-sm" onclick="cetakLembarBelajarMandiri()">
+                🖨️ Cetak Lembar Belajar Mandiri
+              </button>
+            </div>
+          </div>
+
+          <!-- Kotak Rekomendasi Prioritas Belajar -->
+          <div id="radarRekomendasiBox" style="background:#FFFBEB; border:1px solid #FDE68A; border-left:4px solid #D97706; border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:13.5px; color:#92400E;">
+          </div>
+
+          <!-- Grid 2 Kolom: Literasi & Numerasi -->
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px;">
+            <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
+              <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                <span>📖 Kompetensi Literasi</span>
+                <span id="radarAvgLit" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
+              </div>
+              <div id="radarListLiterasi" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+
+            <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
+              <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
+                <span>🔢 Kompetensi Numerasi</span>
+                <span id="radarAvgNum" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
+              </div>
+              <div id="radarListNumerasi" style="display:flex; flex-direction:column; gap:10px;"></div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
-
-     <!-- RADAR PENGUASAAN MATERI LITERASI & NUMERASI -->
-<div id="radarMateriCard" style="display:none; background:#FFFFFF; border:1px solid var(--border); border-radius:16px; padding:20px; margin-top:20px; box-shadow:0 2px 10px rgba(0,0,0,0.03);">
-  <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
-    <div>
-      <h3 style="font-size:17px; color:var(--primary); margin:0 0 4px 0;">Radar Penguasaan Materi (Literasi &amp; Numerasi)</h3>
-      <p style="font-size:13px; color:var(--text-soft); margin:0;">Analisis otomatis ketuntasan tiap sub-materi berdasarkan seluruh sesi latihan mandiri CBT yang telah dikerjakan.</p>
-    </div>
-    <span class="badge badge-info" id="radarMateriSummaryBadge">Menghitung...</span>
-  </div>
-
-  <!-- Kotak Rekomendasi Prioritas Belajar -->
-  <div id="radarRekomendasiBox" style="background:#FFFBEB; border:1px solid #FDE68A; border-left:4px solid #D97706; border-radius:10px; padding:12px 14px; margin-bottom:18px; font-size:13.5px; color:#92400E;">
-  </div>
-
-  <!-- Grid 2 Kolom: Literasi & Numerasi -->
-  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:18px;">
-    <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
-      <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
-        <span>📖 Kompetensi Literasi</span>
-        <span id="radarAvgLit" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
-      </div>
-      <div id="radarListLiterasi" style="display:flex; flex-direction:column; gap:10px;"></div>
-    </div>
-
-    <div style="border:1px solid var(--border); border-radius:12px; padding:14px; background:#FAFCFB;">
-      <div style="font-weight:700; color:#0B4D3B; font-size:14.5px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">
-        <span>🔢 Kompetensi Numerasi</span>
-        <span id="radarAvgNum" style="font-size:12.5px; background:#DCFCE7; color:#15803D; padding:2px 8px; border-radius:99px;">-</span>
-      </div>
-      <div id="radarListNumerasi" style="display:flex; flex-direction:column; gap:10px;"></div>
-    </div>
-  </div>
-</div>
 
     <!-- ============================================================
          TAB 3: KISI-KISI TKA (RINGKAS PER MAPEL + PENAMPIL DOKUMEN FULL)
@@ -4478,13 +4483,16 @@ function resolveCbtImageUrl(raw) {
       const rekapMateri = {};
 
       const daftarKodeSalah = [];
+      const daftarKodeBenar = [];
       const hasilEvaluasi = paket.soal.map((s, i) => {
         const res = evaluasiJawabanSoal(s, appState.cbtAnswers[i]);
+        const pktId = String(s.source_paket_id || paket.id_paket || 'PKT').trim();
+        const noAsli = String(s.no || s.no_soal_asli || (i + 1)).trim();
+
         if (res.isCorrect) {
           benar++;
+          daftarKodeBenar.push(`${pktId}:${noAsli}`);
         } else {
-          const pktId = s.source_paket_id || paket.id_paket || 'PKT';
-          const noAsli = s.no_soal_asli || (i + 1);
           daftarKodeSalah.push(`${pktId}:${noAsli}`);
         }
 
@@ -4536,6 +4544,27 @@ function resolveCbtImageUrl(raw) {
         localStorage.setItem(CBT_LAST_RESULT_STORAGE_KEY, JSON.stringify(resultPayload));
       } catch (e) {}
 
+      // Sinkronkan state lokal secara instan agar Latihan Ulang Soal Salah & Radar Materi langsung akurat
+      if (!appState.siswaProgress) appState.siswaProgress = { riwayat_cbt: [], soal_salah: [] };
+      const setSalah = new Set(Array.isArray(appState.siswaProgress.soal_salah) ? appState.siswaProgress.soal_salah : []);
+      daftarKodeBenar.forEach(k => setSalah.delete(k));
+      daftarKodeSalah.forEach(k => setSalah.add(k));
+      appState.siswaProgress.soal_salah = Array.from(setSalah);
+
+      if (!Array.isArray(appState.siswaProgress.riwayat_cbt)) appState.siswaProgress.riwayat_cbt = [];
+      appState.siswaProgress.riwayat_cbt.unshift({
+        id_paket: paket.id_paket || '-',
+        judul_paket: paket.judul || '-',
+        mapel: paket.mapel || '-',
+        skor: skor,
+        benar: benar,
+        total_soal: total,
+        tanggal: new Date().toLocaleDateString('id-ID')
+      });
+
+      if (typeof renderPanelLatihanUlangSoalSalah === 'function') renderPanelLatihanUlangSoalSalah();
+      if (typeof renderRadarPenguasaanMateri === 'function') renderRadarPenguasaanMateri(appState.siswaProgress);
+
       renderHasilDanPembahasanCBT(resultPayload, true);
 
       const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
@@ -4556,11 +4585,14 @@ function resolveCbtImageUrl(raw) {
           dikuasai: teksDikuasai,
           perbaikan: teksPerbaikan,
           pelanggaran: jumlahPelanggaran,
+          daftar_salah: daftarKodeSalah.join(';'),
+          daftar_benar: daftarKodeBenar.join(';'),
           soal_salah: daftarKodeSalah.join(';')
         });
-            kirimHasilCbtDenganRetry(saveParams.toString()).then(() => {
-          if (appState.portalUser && appState.portalUser.siswa) {
-            loadProgressDanLeaderboardSiswa(appState.portalUser.siswa.nis, appState.portalUser.siswa.nisn);
+        kirimHasilCbtDenganRetry(saveParams.toString()).then(() => {
+          const siswaObj = (appState.portalUser && appState.portalUser.siswa) || student;
+          if (siswaObj && (siswaObj.nis || siswaObj.nisn)) {
+            loadProgressDanLeaderboardSiswa(siswaObj.nis, siswaObj.nisn);
           }
         });
       }
@@ -4626,7 +4658,8 @@ function resolveCbtImageUrl(raw) {
             ${s.pembahasan ? `<div style="background:#FFFFFF; border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:13px; color:var(--text-muted); margin-bottom:10px;"><strong>Pembahasan:</strong> ${escapeHtml(s.pembahasan)}</div>` : ''}
             <div style="display:flex; justify-content:flex-end;" data-html2canvas-ignore="true">
               <button type="button" class="btn-req-guru"
-                onclick="ajukanPembahasanKeGuru(this, '${escapeHtml(s.source_paket_id || paket.id_paket || '-')}', '${escapeHtml(paket.judul || '-')}', '${s.no_soal_asli || (i + 1)}', '${matLabel}', '${escapeHtml(String(s.pertanyaan || '').substring(0, 160))}')">
+                <button type="button" class="btn-req-guru"
+                onclick="ajukanPembahasanKeGuru(this, '${escapeHtml(s.source_paket_id || paket.id_paket || '-')}', '${escapeHtml(paket.judul || '-')}', '${s.no || s.no_soal_asli || (i + 1)}', '${matLabel}', '${escapeHtml(String(s.pertanyaan || '').substring(0, 160))}')">
                 ? Masih bingung soal ini? Ajukan ke Guru
               </button>
             </div>
@@ -4845,7 +4878,7 @@ function resolveCbtImageUrl(raw) {
           mdBadgeHtml = bestMd >= 65
             ? `<span class="badge badge-success" style="margin-left:6px;">✓ Tuntas • Terbaik: ${bestMd}</span>`
             : `<span class="badge badge-warning" style="margin-left:6px;">Skor Terbaik: ${bestMd}</span>`;
-        } else if (appState.auth && appState.auth.role === 'guru') {
+        } else if (appState.portalUser && appState.portalUser.role === 'guru') {
           mdBadgeHtml = `<span class="badge badge-neutral" style="margin-left:6px;">Mode Pratinjau Guru</span>`;
         }
 
@@ -4905,7 +4938,10 @@ function resolveCbtImageUrl(raw) {
     }
 
     function kumpulkanButirSoalSalahSiswa() {
-      const kodeList = (appState.siswaProgress && appState.siswaProgress.soal_salah) || [];
+      const rawKode = (appState.siswaProgress && appState.siswaProgress.soal_salah) || [];
+      const kodeList = Array.isArray(rawKode)
+        ? rawKode
+        : String(rawKode).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
       if (!kodeList.length || !appState.cbtPaketList.length) return [];
 
       const hasilKumpulan = [];
@@ -4916,16 +4952,20 @@ function resolveCbtImageUrl(raw) {
         if (parts.length < 2) return;
         const idPkt = parts[0].trim();
         const noSoal = parseInt(parts[1].trim(), 10);
-        if (!idPkt || isNaN(noSoal) || seenKeys.has(kode)) return;
+        const normKey = `${idPkt}:${noSoal}`;
+        if (!idPkt || isNaN(noSoal) || seenKeys.has(normKey)) return;
 
         const pkt = appState.cbtPaketList.find(x => String(x.id_paket).trim() === idPkt);
-        if (pkt && Array.isArray(pkt.soal) && pkt.soal[noSoal - 1]) {
-          seenKeys.add(kode);
-          hasilKumpulan.push({
-            ...pkt.soal[noSoal - 1],
-            source_paket_id: idPkt,
-            no_soal_asli: noSoal
-          });
+        if (pkt && Array.isArray(pkt.soal)) {
+          const foundSoal = pkt.soal.find((item, idx) => Number(item.no || (idx + 1)) === noSoal) || pkt.soal[noSoal - 1];
+          if (foundSoal) {
+            seenKeys.add(normKey);
+            hasilKumpulan.push({
+              ...foundSoal,
+              source_paket_id: idPkt,
+              no_soal_asli: noSoal
+            });
+          }
         }
       });
 
@@ -5004,12 +5044,14 @@ function resolveCbtImageUrl(raw) {
 
       const user = appState.portalUser || {};
       const siswa = user.siswa || appState.cbtStudent || {};
+      const nisValid = String(siswa.nis || siswa.nisn || '-').trim();
 
       try {
         const params = new URLSearchParams({
           action: 'request_pembahasan',
           periode: appState.periode || '2026-27',
-          nisn: siswa.nisn || '-',
+          nis: nisValid,
+          nisn: String(siswa.nisn || siswa.nis || '-').trim(),
           nama: siswa.nama || 'Siswa',
           rombel: siswa.rombel || '-',
           id_paket: idPaket,
@@ -5018,9 +5060,15 @@ function resolveCbtImageUrl(raw) {
           materi: materi,
           cuplikan: cuplikan
         });
-        await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
-        btnEl.classList.add('sent');
-        btnEl.textContent = '✓ Berhasil Diajukan ke Guru';
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          btnEl.classList.add('sent');
+          btnEl.textContent = '✓ Berhasil Diajukan ke Guru';
+          appState.guruMonitoringData = null; // Paksa refresh saat buka Mode Guru
+        } else {
+          throw new Error((data && data.message) || 'Gagal');
+        }
       } catch (e) {
         btnEl.disabled = false;
         btnEl.textContent = '? Masih bingung soal ini? Ajukan ke Guru';
@@ -5143,30 +5191,39 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
       if (!card) return;
 
       const riwayat = (cbtProgress && Array.isArray(cbtProgress.riwayat_cbt)) ? cbtProgress.riwayat_cbt : [];
-      const soalSalahList = (cbtProgress && Array.isArray(cbtProgress.soal_salah)) ? cbtProgress.soal_salah : [];
+      const rawSalah = (cbtProgress && cbtProgress.soal_salah) || [];
+      const soalSalahList = Array.isArray(rawSalah)
+        ? rawSalah
+        : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
 
-      if (!riwayat.length) {
+      if (!riwayat.length && !soalSalahList.length) {
         card.style.display = 'none';
         return;
       }
 
-      // Pastikan katalog paket latihan sudah dimuat agar tahu materi tiap nomor soal
-      if (!appState.paketLatihan || !appState.paketLatihan.length) {
+      // Gunakan cbtPaketList yang sudah dimuat jika ada, agar tidak fetch berulang
+      let katalogPaket = (appState.cbtPaketList && appState.cbtPaketList.length)
+        ? appState.cbtPaketList
+        : (appState.paketLatihan || []);
+
+      if (!katalogPaket.length) {
         try {
           const res = await fetch(`${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`);
           const d = await res.json();
-          if (d && d.status === 'ok') appState.paketLatihan = d.paket || [];
+          if (d && d.status === 'ok') {
+            katalogPaket = d.paket || [];
+            appState.cbtPaketList = katalogPaket;
+          }
         } catch (e) {
           console.warn('Gagal memuat katalog soal untuk radar materi:', e);
         }
       }
 
       const paketMap = {};
-      (appState.paketLatihan || []).forEach(p => {
+      katalogPaket.forEach(p => {
         paketMap[String(p.id_paket).trim()] = p;
       });
 
-      // Hitung jumlah pengerjaan per paket (abaikan REMEDIAL-PRIBADI)
       const countPaketDikerjakan = {};
       riwayat.forEach(r => {
         const pid = String(r.id_paket || '').trim();
@@ -5175,15 +5232,13 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
         }
       });
 
-      // Petakan soal salah ke format "id_paket::no_soal"
       const salahSet = new Set(
         soalSalahList.map(tok => {
           const parts = String(tok).split(':');
-          return parts.length === 2 ? `${parts[0].trim()}::${parts[1].trim()}` : '';
+          return parts.length >= 2 ? `${parts[0].trim()}::${parts[1].trim()}` : '';
         }).filter(Boolean)
       );
 
-      // Agregasi per Mapel (Literasi / Numerasi) dan Materi
       const stats = { Literasi: {}, Numerasi: {} };
 
       Object.keys(countPaketDikerjakan).forEach(pid => {
@@ -5194,10 +5249,11 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
         const mapelRaw = String(pkt.mapel || '').toLowerCase();
         const defaultKategori = mapelRaw.includes('num') ? 'Numerasi' : 'Literasi';
 
-        pkt.soal.forEach(s => {
+        pkt.soal.forEach((s, idx) => {
+          const noAsli = String(s.no || (idx + 1)).trim();
           const materiNama = String(s.materi || 'Umum').trim();
           const mLower = materiNama.toLowerCase();
-          const kategori = (mLower.includes('num') || mLower.includes('aljabar') || mLower.includes('geometri') || mLower.includes('bilangan') || mLower.includes('statistika'))
+          const kategori = (mLower.includes('num') || mLower.includes('aljabar') || mLower.includes('geometri') || mLower.includes('bilangan') || mLower.includes('statistika') || mLower.includes('pythagoras'))
             ? 'Numerasi'
             : (mLower.includes('lit') || mLower.includes('teks') || mLower.includes('bacaan') || mLower.includes('sastra') ? 'Literasi' : defaultKategori);
 
@@ -5205,7 +5261,7 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
             stats[kategori][materiNama] = { total: 0, salah: 0 };
           }
           stats[kategori][materiNama].total += sesiCount;
-          if (salahSet.has(`${pid}::${s.no}`)) {
+          if (salahSet.has(`${pid}::${noAsli}`)) {
             stats[kategori][materiNama].salah += 1;
           }
         });
@@ -5219,7 +5275,7 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
           const benar = Math.max(0, item.total - item.salah);
           const persen = item.total > 0 ? Math.round((benar / item.total) * 100) : 0;
           return { nama, total: item.total, benar, persen };
-        }).sort((a, b) => a.persen - b.persen); // Urutkan dari yang terlemah di atas
+        }).sort((a, b) => a.persen - b.persen);
 
         if (!entries.length) {
           el.innerHTML = `<div style="font-size:13px; color:var(--text-soft);">Belum ada data latihan untuk kompetensi ini.</div>`;
@@ -5258,7 +5314,6 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
         return;
       }
 
-      // Susun narasi rekomendasi otomatis untuk materi di bawah 70%
       const materiLemah = semuaMateri.filter(m => m.persen < 70).sort((a, b) => a.persen - b.persen);
       const rekBox = document.getElementById('radarRekomendasiBox');
       const sumBadge = document.getElementById('radarMateriSummaryBadge');
@@ -5283,6 +5338,53 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
       card.style.display = 'block';
     }
 
+    function cetakLembarBelajarMandiri() {
+      const daftarSoal = kumpulkanButirSoalSalahSiswa();
+      const user = appState.portalUser || {};
+      const siswa = user.siswa || appState.cbtStudent || { nama: 'Siswa', nis: '-' };
+
+      const win = window.open('', '_blank', 'width=860,height=920');
+      const isiHtml = !daftarSoal.length
+        ? '<p style="padding:16px;background:#ecfdf5;color:#065f46;border-radius:8px;"><b>Luar Biasa!</b> Saat ini tidak ada catatan soal salah yang perlu diulang.</p>'
+        : daftarSoal.map((s, idx) => `
+            <div style="border:1px solid #cbd5e1;border-radius:10px;padding:14px;margin-bottom:14px;page-break-inside:avoid;">
+              <div style="font-size:12px;color:#475569;margin-bottom:6px;">
+                <b>#${idx + 1} • Paket ${escapeHtml(s.source_paket_id)} (No. Asli: ${s.no_soal_asli}) • Materi: ${escapeHtml(s.materi || 'Umum')}</b>
+              </div>
+              <div style="font-size:14px;color:#0f172a;margin-bottom:10px;">${escapeHtml(s.pertanyaan || '')}</div>
+              <div style="font-size:12px;background:#f8fafc;color:#334155;padding:8px 10px;border-radius:6px;">
+                <b>Kunci &amp; Pembahasan:</b> ${escapeHtml(s.pembahasan || 'Tinjau kembali konsep pada materi ini.')}
+              </div>
+            </div>
+          `).join('');
+
+      win.document.write(`
+        <html>
+        <head>
+          <title>Lembar Belajar Mandiri - ${escapeHtml(siswa.nama || 'Siswa')}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 24px; color: #1e293b; line-height: 1.5; }
+            .header { border-bottom: 2px solid #0B4D3B; padding-bottom: 12px; margin-bottom: 20px; }
+            @media print { button { display: none; } }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h2 style="margin:0 0 4px 0;color:#0B4D3B;">LEMBAR BELAJAR MANDIRI (REMEDIAL TKA)</h2>
+            <div style="font-size:13px;color:#475569;">
+              SMP Al-Irsyad Surabaya • Nama: <b>${escapeHtml(siswa.nama || '-')}</b> (NIS: <b>${escapeHtml(siswa.nis || '-')}</b>) • Total Butir Perbaikan: <b>${daftarSoal.length} Soal</b>
+            </div>
+          </div>
+          <button onclick="window.print()" style="padding:8px 16px;background:#0B4D3B;color:#fff;border:none;border-radius:6px;cursor:pointer;margin-bottom:16px;">
+            🖨️ Cetak / Simpan PDF
+          </button>
+          ${isiHtml}
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+    
     function renderSemuaPanelGuru() {
       const d = appState.guruMonitoringData || {};
       document.getElementById('guruCountPrioritas').textContent = (d.prioritas_pendampingan || []).length;
