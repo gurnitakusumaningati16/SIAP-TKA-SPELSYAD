@@ -689,6 +689,73 @@
     .badge-neutral { background: #E2E8F0; color: #334155; }
     .badge-danger  { background: var(--danger-bg); color: #991B1B; }
 
+    /* GAMIFICATION DIGITAL BADGES (LENCANA PRESTASI & KARAKTER) */
+    .achievement-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 14px;
+    }
+
+    .achievement-card {
+      border: 1.5px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .achievement-card.unlocked {
+      background: linear-gradient(135deg, #F0FDF4 0%, #FFFFFF 100%);
+      border-color: #86EFAC;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.08);
+    }
+
+    .achievement-card.locked {
+      background: #F8FAFC;
+      border-style: dashed;
+      opacity: 0.72;
+    }
+
+    .achievement-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      flex-shrink: 0;
+    }
+
+    .achievement-card.unlocked .achievement-icon {
+      background: #DCFCE7;
+      border: 1.5px solid #4ADE80;
+    }
+
+    .achievement-card.locked .achievement-icon {
+      background: #E2E8F0;
+      filter: grayscale(100%);
+    }
+
+    .achievement-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .achievement-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
     /* FORM & LOGIN SISWA */
     .login-box {
       max-width: 520px;
@@ -1658,8 +1725,6 @@
         </div>
       </div>
 
-
-
       <!-- TIMELINE KEGIATAN -->
       <div class="card">
         <div class="card-header">
@@ -1720,6 +1785,18 @@
             <button class="btn btn-outline btn-sm" onclick="window.print()">Cetak Halaman</button>
             <button id="btnCekSiswaLain" class="btn btn-ghost-light btn-sm" onclick="logoutSiswa()">Cek Siswa Lain</button>
           </div>
+        </div>
+
+        <!-- ETALASE LENCANA PRESTASI & KARAKTER ANANDA -->
+        <div class="card" id="cardBadgesSiswa">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Koleksi Lencana Prestasi &amp; Karakter Ananda</div>
+              <div class="card-subtitle">Apresiasi otomatis atas konsistensi belajar, kejujuran ujian, dan peningkatan capaian</div>
+            </div>
+            <span class="badge badge-success" id="badgeAchievementCounter">0 / 6 Lencana Diraih</span>
+          </div>
+          <div id="studentBadgesGrid" class="achievement-grid"></div>
         </div>
 
         <!-- KOTAK UNDUH PDF RESMI BER-TTE -->
@@ -1800,34 +1877,34 @@
           </div>
         </div>
         
-       <!-- TOP 10 SISWA PALING RAJIN BERLATIH -->
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <div class="card-title">Apresiasi Keaktifan: Top 10 Siswa Paling Rajin Berlatih</div>
-            <div class="card-subtitle">Diurutkan berdasarkan konsistensi latihan harian (Daily Streak) &amp; jumlah sesi CBT mandiri</div>
+        <!-- TOP 10 SISWA PALING RAJIN BERLATIH -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <div class="card-title">Apresiasi Keaktifan: Top 10 Siswa Paling Rajin Berlatih</div>
+              <div class="card-subtitle">Diurutkan berdasarkan konsistensi latihan harian (Daily Streak) &amp; jumlah sesi CBT mandiri</div>
+            </div>
+            <span id="myStreakSummaryBadge" class="streak-pill" style="display:none;">🔥 Streak Anda: 0 Hari</span>
           </div>
-          <span id="myStreakSummaryBadge" class="streak-pill" style="display:none;">🔥 Streak Anda: 0 Hari</span>
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:70px;">Peringkat</th>
+                  <th>Nama Siswa &amp; Lencana</th>
+                  <th>Kelas</th>
+                  <th>Sesi Selesai</th>
+                  <th>Daily Streak</th>
+                </tr>
+              </thead>
+              <tbody id="tbodyTop10Rajin">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Memuat data keaktifan siswa...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:70px;">Peringkat</th>
-                <th>Nama Siswa</th>
-                <th>Kelas</th>
-                <th>Sesi Selesai</th>
-                <th>Daily Streak</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyTop10Rajin">
-              <tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Memuat data keaktifan siswa...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
 
-       <!-- RIWAYAT LATIHAN MANDIRI CBT ANANDA (UNTUK ORANG TUA & SISWA) -->
+        <!-- RIWAYAT LATIHAN MANDIRI CBT ANANDA (UNTUK ORANG TUA & SISWA) -->
         <div class="card" id="cardRiwayatCbtSiswa">
           <div class="card-header">
             <div>
@@ -1862,6 +1939,7 @@
               <div class="card-title">Rekapitulasi Hasil Tes Kemampuan Akademik (TKA)</div>
               <div class="card-subtitle">Hasil resmi pelaksanaan TKA</div>
             </div>
+          </div>
           <div id="kontenHasilTKA"></div>
         </div>
 
@@ -1971,7 +2049,10 @@
             <div class="card-title">Simulasi Latihan Mandiri Berbasis Komputer (CBT)</div>
             <div class="card-subtitle">Pilih tantangan kilat harian, paket simulasi lengkap, atau ulangi soal yang pernah salah</div>
           </div>
-          <span id="cbtLobbyStreakBadge" class="streak-pill" style="display:none;">🔥 Streak: 0 Hari</span>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span id="cbtLobbyBadgeSummary" class="badge badge-success" style="display:none; cursor:pointer;" onclick="switchTab('laporan')" title="Klik untuk melihat detail lencana">🏅 0/6 Lencana</span>
+            <span id="cbtLobbyStreakBadge" class="streak-pill" style="display:none;">🔥 Streak: 0 Hari</span>
+          </div>
         </div>
 
         <!-- BANNER MICRO DRILL HARIAN -->
@@ -2098,7 +2179,7 @@
       </div>
     </section>
 
-<!-- ============================================================
+    <!-- ============================================================
          TAB 6: MONITORING & PENDAMPINGAN KHUSUS GURU / KURIKULUM
          ============================================================ -->
     <section id="tab-guru" class="tab-panel">
@@ -2169,7 +2250,6 @@
           <div id="guruRequestListContainer" style="display:flex; flex-direction:column; gap:12px;"></div>
         </div>
 
-        <!-- SUB-TAB GURU 3: REKAP KEAKTIFAN CBT PER KELAS -->
         <!-- SUB-TAB GURU 3: REKAP KEAKTIFAN CBT & TO PER KELAS -->
         <div id="guruPanelKelas" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
@@ -2235,6 +2315,8 @@
             </table>
           </div>
         </div>
+      </div>
+    </section>
 
   </main>
 
@@ -2344,7 +2426,7 @@
     </div>
   </div>
 
-<!-- MODAL PRATINJAU SOAL LENGKAP & GAMBAR UNTUK GURU -->
+  <!-- MODAL PRATINJAU SOAL LENGKAP & GAMBAR UNTUK GURU -->
   <div id="guruFullSoalModal" class="modal-backdrop" style="z-index: 2200;" onclick="if(event.target === this) closeGuruFullSoalModal()">
     <div class="modal-box" style="max-width: 820px; height: auto; max-height: 90vh;">
       <div class="modal-header">
@@ -2355,7 +2437,7 @@
     </div>
   </div>
 
-<!-- MODAL PERBESAR GAMBAR SOAL (LIGHTBOX AMAN SAAT UJIAN) -->
+  <!-- MODAL PERBESAR GAMBAR SOAL (LIGHTBOX AMAN SAAT UJIAN) -->
   <div id="cbtImageZoomModal" class="modal-backdrop" style="z-index: 2500; background: rgba(15, 23, 42, 0.88);" onclick="if(event.target === this) closeCbtImageZoom()">
     <div style="background: #FFFFFF; width: 95vw; max-width: 1100px; height: 90vh; border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);">
       <div class="modal-header" style="background: var(--primary-dark);">
@@ -2432,8 +2514,10 @@
 
     let appState = {
       periode: '',
-      portalUser: null, // { role: 'siswa' | 'guru', siswa?: { nis, nisn, nama, rombel }, nama?: string }
+      portalUser: null,
       initData: null,
+      lastStudentReport: null,
+      siswaProgress: null,
       chartTrenKurikulum: null,
       chartAngkatan: null,
       chartRombel: null,
@@ -2480,6 +2564,163 @@
     };
 
     /* =====================================================================
+       SISTEM GAMIFICATION: KALKULASI & RENDER BADGE LENCANA DIGITAL
+       ===================================================================== */
+    function parseDurasiKeMenit(durasiStr) {
+      const s = String(durasiStr || '').toLowerCase();
+      let menit = 0;
+      const mMatch = s.match(/(\d+)\s*menit/);
+      const sMatch = s.match(/(\d+)\s*detik/);
+      if (mMatch) menit += parseInt(mMatch[1], 10);
+      if (sMatch) menit += parseInt(sMatch[1], 10) / 60;
+      if (!mMatch && !sMatch && /^\d+$/.test(s.trim())) {
+        menit = parseInt(s.trim(), 10);
+      }
+      return menit;
+    }
+
+    function hitungKoleksiBadgeSiswa() {
+      const rep = appState.lastStudentReport || {};
+      const prog = appState.siswaProgress || rep.cbt_progress || {};
+      const riwayatCbt = Array.isArray(prog.riwayat_cbt) ? prog.riwayat_cbt : [];
+      const riwayatTo = Array.isArray(rep.riwayat_to) ? rep.riwayat_to : [];
+      const streak = Number(prog.streak || 0);
+      const rawSalah = prog.soal_salah || [];
+      const soalSalahArr = Array.isArray(rawSalah)
+        ? rawSalah
+        : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
+
+      // 1. Pejuang Konsisten (Streak >= 3 hari)
+      const isKonsisten = streak >= 3;
+
+      // 2. Jujur & Berintegritas (Pernah CBT dengan 0 pelanggaran)
+      const isJujur = riwayatCbt.some(r => {
+        const pel = String(r.pelanggaran ?? '0').trim().toLowerCase();
+        return pel === '0' || pel.startsWith('0 ') || pel === '-' || pel === '';
+      });
+
+      // 3. Penakluk Soal Sulit (Pernah latihan CBT & catatan soal salah bersih = 0)
+      const isPenakluk = riwayatCbt.length > 0 && soalSalahArr.length === 0;
+
+      // 4. Bintang Peningkatan (Kenaikan rata-rata TO >= +10 poin dari tahap sebelumnya)
+      let maxDeltaTo = 0;
+      const validToScores = riwayatTo.map(r => r.rata_ananda).filter(v => v !== null && v !== undefined && !isNaN(Number(v))).map(Number);
+      for (let i = 1; i < validToScores.length; i++) {
+        const diff = validToScores[i] - validToScores[i - 1];
+        if (diff > maxDeltaTo) maxDeltaTo = diff;
+      }
+      const isBintangPeningkatan = maxDeltaTo >= 10;
+
+      // 5. Master Kompetensi (Skor >= 85 pada CBT atau TO)
+      const maxCbt = riwayatCbt.reduce((acc, r) => Math.max(acc, Number(r.skor || 0)), 0);
+      const maxTo = validToScores.reduce((acc, v) => Math.max(acc, v), 0);
+      const isMaster = maxCbt >= 85 || maxTo >= 85;
+
+      // 6. Tangkas & Akurat (Skor CBT >= 80 dalam durasi <= 10 menit)
+      const isTangkas = riwayatCbt.some(r => {
+        const skor = Number(r.skor || 0);
+        const mnt = parseDurasiKeMenit(r.durasi);
+        return skor >= 80 && mnt > 0 && mnt <= 10;
+      });
+
+      return [
+        {
+          id: 'konsisten',
+          icon: '🔥',
+          nama: 'Pejuang Konsisten',
+          unlocked: isKonsisten,
+          syarat: isKonsisten
+            ? `Tercapai! Rekor konsistensi latihan harian Anda saat ini ${streak} hari.`
+            : `Kerjakan latihan CBT minimal 3 hari berturut-turut (saat ini: ${streak} hari).`
+        },
+        {
+          id: 'jujur',
+          icon: '🛡️',
+          nama: 'Jujur & Berintegritas',
+          unlocked: isJujur,
+          syarat: isJujur
+            ? 'Tercapai! Menyelesaikan sesi ujian mandiri dengan 0 pelanggaran pengawas.'
+            : 'Selesaikan minimal 1 paket latihan CBT tanpa keluar dari layar ujian (0 pelanggaran).'
+        },
+        {
+          id: 'penakluk',
+          icon: '🎯',
+          nama: 'Penakluk Soal Sulit',
+          unlocked: isPenakluk,
+          syarat: isPenakluk
+            ? 'Tercapai! Seluruh butir soal latihan telah dikuasai tanpa sisa soal salah.'
+            : `Tuntaskan seluruh daftar soal salah melalui menu Latihan Ulang Soal Salah (${soalSalahArr.length} soal tersisa).`
+        },
+        {
+          id: 'peningkatan',
+          icon: '🚀',
+          nama: 'Bintang Peningkatan',
+          unlocked: isBintangPeningkatan,
+          syarat: isBintangPeningkatan
+            ? `Tercapai! Skor Try Out melonjak +${maxDeltaTo.toFixed(1)} poin dari tahap sebelumnya.`
+            : 'Raih kenaikan skor rata-rata Try Out minimal +10 poin dibandingkan Try Out sebelumnya.'
+        },
+        {
+          id: 'master',
+          icon: '🏆',
+          nama: 'Master Kompetensi',
+          unlocked: isMaster,
+          syarat: isMaster
+            ? `Tercapai! Meraih capaian skor unggul (≥ 85) pada evaluasi TKA.`
+            : 'Raih nilai minimal 85 pada paket latihan CBT maupun pelaksanaan Try Out resmi.'
+        },
+        {
+          id: 'tangkas',
+          icon: '⚡',
+          nama: 'Tangkas & Akurat',
+          unlocked: isTangkas,
+          syarat: isTangkas
+            ? 'Tercapai! Menyelesaikan paket latihan dengan skor ≥ 80 di bawah 10 menit.'
+            : 'Selesaikan sesi latihan CBT dengan skor minimal 80 dalam waktu maksimal 10 menit.'
+        }
+      ];
+    }
+
+    function renderStudentBadgesUI() {
+      const badges = hitungKoleksiBadgeSiswa();
+      const unlockedCount = badges.filter(b => b.unlocked).length;
+
+      const counterEl = document.getElementById('badgeAchievementCounter');
+      if (counterEl) {
+        counterEl.textContent = `${unlockedCount} / ${badges.length} Lencana Diraih`;
+      }
+
+      const lobbyBadge = document.getElementById('cbtLobbyBadgeSummary');
+      const isSiswa = appState.portalUser && appState.portalUser.role === 'siswa';
+      if (lobbyBadge) {
+        if (isSiswa) {
+          lobbyBadge.style.display = 'inline-flex';
+          lobbyBadge.textContent = `🏅 ${unlockedCount}/${badges.length} Lencana`;
+        } else {
+          lobbyBadge.style.display = 'none';
+        }
+      }
+
+      const grid = document.getElementById('studentBadgesGrid');
+      if (!grid) return;
+
+      grid.innerHTML = badges.map(b => `
+        <div class="achievement-card ${b.unlocked ? 'unlocked' : 'locked'}">
+          <div class="achievement-icon">${b.icon}</div>
+          <div>
+            <div class="achievement-title">
+              <span>${escapeHtml(b.nama)}</span>
+              ${b.unlocked
+                ? '<span class="badge badge-success" style="font-size:10px; padding:2px 7px;">Diraih</span>'
+                : '<span class="badge badge-neutral" style="font-size:10px; padding:2px 7px;">Terkunci</span>'}
+            </div>
+            <div class="achievement-desc">${escapeHtml(b.syarat)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================================
        INISIALISASI HALAMAN & GATEKEEPER LOGIN AWAL
        ===================================================================== */
     document.addEventListener('DOMContentLoaded', async () => {
@@ -2498,8 +2739,6 @@
       });
     });
 
-
-
     function checkPortalGatekeeper() {
       try {
         const raw = localStorage.getItem(PORTAL_AUTH_STORAGE_KEY);
@@ -2512,7 +2751,6 @@
         }
       } catch (e) {}
 
-      // Jika belum login, tampilkan gerbang masuk wajib
       document.getElementById('gatekeeperModal').classList.add('open');
       setTimeout(() => document.getElementById('gkInputNisn').focus(), 100);
     }
@@ -2623,6 +2861,7 @@
 
       appState.portalUser = null;
       appState.siswaProgress = null;
+      appState.lastStudentReport = null;
       document.getElementById('activeUserPill').style.display = 'none';
       document.getElementById('topbarStreakBadge').style.display = 'none';
       const navGuru = document.getElementById('navBtnGuru');
@@ -2634,6 +2873,7 @@
       switchTab('beranda');
       document.getElementById('gatekeeperModal').classList.add('open');
     }
+
     /* =====================================================================
        PEMUATAN DATA UTAMA PORTAL
        ===================================================================== */
@@ -2699,7 +2939,6 @@
 
         prefetchPaketLatihan();
 
-        // Otomatis muat rapor siswa jika sedang login sebagai siswa
         if (appState.portalUser && appState.portalUser.role === 'siswa' && appState.portalUser.siswa) {
           const s = appState.portalUser.siswa;
           fetchLaporanSiswa(s.nis, s.nisn, true);
@@ -2764,6 +3003,7 @@
       if (tabName === 'latihan') {
         checkSavedCbtHistoryBanner();
         loadPaketLatihan();
+        renderStudentBadgesUI();
       }
     }
 
@@ -3182,6 +3422,7 @@
     }
 
     function renderLaporanSiswa(data) {
+      appState.lastStudentReport = data;
       document.getElementById('loginSiswaWrapper').style.display = 'none';
       document.getElementById('hasilLaporanWrapper').style.display = 'block';
 
@@ -3313,6 +3554,8 @@
           `).join('');
         }
       }
+
+      renderStudentBadgesUI();
       renderRadarPenguasaanMateri(data.cbt_progress);
 
       const cardTKA = document.getElementById('cardHasilTKA');
@@ -3347,6 +3590,7 @@
 
     function logoutSiswa(clearStorage = true) {
       if (clearStorage) sessionStorage.removeItem('tka_siswa_auth');
+      appState.lastStudentReport = null;
       document.getElementById('hasilLaporanWrapper').style.display = 'none';
       document.getElementById('loginSiswaWrapper').style.display = 'block';
     }
@@ -3436,6 +3680,7 @@
       modal.classList.remove('open');
       document.getElementById('docModalIframe').src = '';
     }
+
     let cbtZoomScale = 1;
 
     function openCbtImageZoom(imgSrc) {
@@ -3827,7 +4072,6 @@
           return;
         }
 
-        // Jika login sebagai siswa, hanya tampilkan riwayat milik siswa tersebut
         if (appState.portalUser && appState.portalUser.role === 'siswa' && appState.portalUser.siswa) {
           if (String(saved.student.nis) !== String(appState.portalUser.siswa.nis)) {
             banner.style.display = 'none';
@@ -3944,25 +4188,26 @@
 
       let hasLocalCache = false;
 
+      // 1. Tampilkan data memori sementara jika ada, TANPA 'return' agar tetap cek update ke server
       if (appState.cbtLoadedPeriode === appState.periode && appState.cbtPaketList.length > 0) {
         loader.style.display = 'none';
         lobby.style.display = 'block';
         renderDaftarPaketCBT(appState.cbtPaketList);
-        return;
-      }
-
-      try {
-        const rawCache = localStorage.getItem(cacheKey);
-        if (rawCache) {
-          const parsedPaket = JSON.parse(rawCache);
-          if (Array.isArray(parsedPaket) && parsedPaket.length > 0) {
-            loader.style.display = 'none';
-            lobby.style.display = 'block';
-            renderDaftarPaketCBT(parsedPaket);
-            hasLocalCache = true;
+        hasLocalCache = true;
+      } else {
+        try {
+          const rawCache = localStorage.getItem(cacheKey);
+          if (rawCache) {
+            const parsedPaket = JSON.parse(rawCache);
+            if (Array.isArray(parsedPaket) && parsedPaket.length > 0) {
+              loader.style.display = 'none';
+              lobby.style.display = 'block';
+              renderDaftarPaketCBT(parsedPaket);
+              hasLocalCache = true;
+            }
           }
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
 
       if (!hasLocalCache) {
         loader.style.display = 'block';
@@ -3971,9 +4216,10 @@
 
       if (appState.cbtFetching) return;
 
+      // 2. Selalu ambil data terbaru dari server (ditambah timestamp anti-cache browser)
       appState.cbtFetching = true;
       try {
-        const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode)}`;
+        const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode)}&_t=${Date.now()}`;
         const res = await fetch(url, { method: 'GET', redirect: 'follow' });
         const data = await res.json();
 
@@ -4014,7 +4260,6 @@
       const inputNama = document.getElementById('cbtInputNama');
       const inputNis = document.getElementById('cbtInputNis');
 
-      // Jika login sebagai siswa, otomatis kunci Nama & NIS milik siswa tersebut
       if (appState.portalUser && appState.portalUser.role === 'siswa' && appState.portalUser.siswa) {
         const s = appState.portalUser.siswa;
         inputNama.value = s.nama;
@@ -4058,13 +4303,13 @@
       closeCbtStartModal();
 
       const randomizedPaket = {
-  ...basePaket,
-  soal: shuffleArray(basePaket.soal).map((s, idx) => ({
-    ...s,
-    source_paket_id: s.source_paket_id || basePaket.id_paket,
-    no_soal_asli: s.no || s.no_soal_asli || (idx + 1)
-  }))
-};
+        ...basePaket,
+        soal: shuffleArray(basePaket.soal).map((s, idx) => ({
+          ...s,
+          source_paket_id: s.source_paket_id || basePaket.id_paket,
+          no_soal_asli: s.no || s.no_soal_asli || (idx + 1)
+        }))
+      };
 
       const durasiDetik = (Number(basePaket.durasi_menit) || 30) * 60;
       const now = Date.now();
@@ -4115,11 +4360,10 @@
       appState.cbtTimerInterval = setInterval(updateDisp, 1000);
     }
 
-function resolveCbtImageUrl(raw) {
+    function resolveCbtImageUrl(raw) {
       const val = String(raw || '').trim();
       if (!val) return '';
 
-      // Ekstrak ID file Google Drive (baik berupa ID mentah 25+ karakter maupun URL drive.google.com)
       const driveMatch = val.match(/(?:\/d\/|id=|^[-\w]{25,}$)/) ? val.match(/[-\w]{25,}/) : null;
       if (driveMatch && (val.includes('drive.google.com') || /^[-\w]{25,}$/.test(val))) {
         const fileId = driveMatch[0];
@@ -4305,7 +4549,7 @@ function resolveCbtImageUrl(raw) {
     }
 
     /* =====================================================================
-       PERBAIKAN EXPORT PDF HASIL & PEMBAHASAN CBT (ANTI HALAMAN PUTIH KOSONG)
+       PERBAIKAN EXPORT PDF HASIL & PEMBAHASAN CBT
        ===================================================================== */
     function downloadCbtResultPdf(silentMode = false) {
       closeCbtShareModal();
@@ -4374,7 +4618,6 @@ function resolveCbtImageUrl(raw) {
           });
         };
 
-        // Kop Sekolah
         writeWrapped('SMP AL-IRSYAD SURABAYA', 14, 'bold', [11, 77, 59], 6);
         writeWrapped("Sekolah Islam dengan Pendidikan Holistik Qur'ani", 9.5, 'normal', [71, 85, 105], 4.5);
         writeWrapped('LAPORAN HASIL & PEMBAHASAN LATIHAN MANDIRI TKA', 11, 'bold', [15, 23, 42], 6);
@@ -4383,13 +4626,11 @@ function resolveCbtImageUrl(raw) {
         doc.line(margin, y, pageW - margin, y);
         y += 6;
 
-        // Identitas & Ringkasan Skor
         writeWrapped(`Nama Peserta      : ${cleanStr(student.nama)} (NIS: ${cleanStr(student.nis)})`, 10, 'normal', [15, 23, 42], 5.2);
         writeWrapped(`Paket Latihan     : ${cleanStr(paket.judul)} (${cleanStr(paket.mapel)})`, 10, 'normal', [15, 23, 42], 5.2);
         writeWrapped(`Lama Pengerjaan   : ${cleanStr(durasiTeks)} | Catatan Pengawas: ${cleanStr(jumlahPelanggaran)}`, 10, 'normal', [15, 23, 42], 5.2);
         writeWrapped(`Skor Akhir        : ${skor} / 100 (${benar} benar dari ${total} soal) — Predikat: ${cleanStr(predikat)}`, 10.5, 'bold', [11, 77, 59], 6.5);
 
-        // Analisis Penguasaan Materi
         y += 1.5;
         writeWrapped('1. BAGIAN MATERI YANG SUDAH DIKUASAI:', 10, 'bold', [5, 150, 105], 5);
         writeWrapped(cleanStr(teksDikuasai), 9.5, 'normal', [30, 41, 59], 4.8);
@@ -4403,7 +4644,6 @@ function resolveCbtImageUrl(raw) {
         doc.line(margin, y, pageW - margin, y);
         y += 6;
 
-        // Kunci Jawaban & Pembahasan Per Butir Soal
         writeWrapped('RINCIAN JAWABAN & PEMBAHASAN SOAL', 11, 'bold', [11, 77, 59], 6);
 
         (paket.soal || []).forEach((s, i) => {
@@ -4444,7 +4684,7 @@ function resolveCbtImageUrl(raw) {
     }
 
     /* =====================================================================
-       PENGIRIMAN SKOR CBT DENGAN AUTO-RETRY (TAHAN ANTREAN BERSAMAAN)
+       PENGIRIMAN SKOR CBT DENGAN AUTO-RETRY
        ===================================================================== */
     async function kirimHasilCbtDenganRetry(queryString, maxRetries = 3) {
       const jitterMs = Math.floor(Math.random() * 2500);
@@ -4548,7 +4788,7 @@ function resolveCbtImageUrl(raw) {
         localStorage.setItem(CBT_LAST_RESULT_STORAGE_KEY, JSON.stringify(resultPayload));
       } catch (e) {}
 
-      // Sinkronkan state lokal secara instan agar Latihan Ulang Soal Salah & Radar Materi langsung akurat
+      // Sinkronkan state lokal secara instan agar Badge, Latihan Ulang Soal Salah & Radar Materi langsung akurat
       if (!appState.siswaProgress) appState.siswaProgress = { riwayat_cbt: [], soal_salah: [] };
       const setSalah = new Set(Array.isArray(appState.siswaProgress.soal_salah) ? appState.siswaProgress.soal_salah : []);
       daftarKodeBenar.forEach(k => setSalah.delete(k));
@@ -4560,12 +4800,16 @@ function resolveCbtImageUrl(raw) {
         id_paket: paket.id_paket || '-',
         judul_paket: paket.judul || '-',
         mapel: paket.mapel || '-',
+        durasi: durasiTeks,
+        pelanggaran: jumlahPelanggaran,
         skor: skor,
         benar: benar,
         total_soal: total,
+        predikat: predikat,
         tanggal: new Date().toLocaleDateString('id-ID')
       });
 
+      renderStudentBadgesUI();
       if (typeof renderPanelLatihanUlangSoalSalah === 'function') renderPanelLatihanUlangSoalSalah();
       if (typeof renderRadarPenguasaanMateri === 'function') renderRadarPenguasaanMateri(appState.siswaProgress);
 
@@ -4644,16 +4888,16 @@ function resolveCbtImageUrl(raw) {
               </span>
             </div>
             ${s.gambar_url ? (() => {
-          const imgSrc = resolveCbtImageUrl(s.gambar_url);
-          const rawIdMatch = String(s.gambar_url).match(/[-\w]{25,}/);
-          const fallbackSrc = rawIdMatch ? `https://drive.google.com/thumbnail?id=${rawIdMatch[0]}&sz=w1000` : '';
-          return `<div style="margin-bottom:10px; text-align:center;">
-            <img src="${escapeHtml(imgSrc)}"
-                 onerror="if(this.dataset.retried!=='1' && '${escapeHtml(fallbackSrc)}'){this.dataset.retried='1';this.src='${escapeHtml(fallbackSrc)}';}"
-                 alt="Ilustrasi Soal"
-                 style="max-width:100%; max-height:280px; border-radius:8px; border:1px solid var(--border); background:#FFFFFF;" />
-          </div>`;
-        })() : ''}
+              const imgSrc = resolveCbtImageUrl(s.gambar_url);
+              const rawIdMatch = String(s.gambar_url).match(/[-\w]{25,}/);
+              const fallbackSrc = rawIdMatch ? `https://drive.google.com/thumbnail?id=${rawIdMatch[0]}&sz=w1000` : '';
+              return `<div style="margin-bottom:10px; text-align:center;">
+                <img src="${escapeHtml(imgSrc)}"
+                     onerror="if(this.dataset.retried!=='1' && '${escapeHtml(fallbackSrc)}'){this.dataset.retried='1';this.src='${escapeHtml(fallbackSrc)}';}"
+                     alt="Ilustrasi Soal"
+                     style="max-width:100%; max-height:280px; border-radius:8px; border:1px solid var(--border); background:#FFFFFF;" />
+              </div>`;
+            })() : ''}
             <p style="font-size:14px; margin-bottom:10px;">${escapeHtml(s.pertanyaan)}</p>
             <div style="font-size:13px; margin-bottom:8px;">
               Jawaban Anda: <strong>${escapeHtml(ev.userText)}</strong> &nbsp;|&nbsp;
@@ -4681,7 +4925,7 @@ function resolveCbtImageUrl(raw) {
         `Lama Pengerjaan : ${durasiTeks}`,
         `Skor Akhir : ${skor} (${benar}/${total} benar)`,
         `Predikat : ${predikat}`,
-        `Catatan Pengawas : ${jumlahPelanggaran} pelanggaran`,
+        `Catatan Pengawas : ${jumlahPelanggaran}`,
         ``,
         `*Materi Dikuasai:*`,
         `${teksDikuasai}`,
@@ -4717,6 +4961,7 @@ function resolveCbtImageUrl(raw) {
       disableExamLock();
       clearCbtSessionState();
       checkSavedCbtHistoryBanner();
+      renderStudentBadgesUI();
       document.getElementById('cbtResultWrapper').style.display = 'none';
       document.getElementById('cbtLobbyWrapper').style.display = 'block';
     }
@@ -4757,6 +5002,7 @@ function resolveCbtImageUrl(raw) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
     /* =====================================================================
        PENGENDALI FITUR TAHAP 2: STREAK, MICRO DRILL, BANK SALAH & PANEL GURU
        ===================================================================== */
@@ -4773,8 +5019,8 @@ function resolveCbtImageUrl(raw) {
         if (data.status !== 'ok') return;
 
         appState.siswaProgress = data;
+        renderStudentBadgesUI();
 
-        // 1. Update Lencana Streak di Topbar, Beranda & Lobi CBT
         const streak = data.streak || 0;
         const isSiswa = appState.portalUser && appState.portalUser.role === 'siswa';
 
@@ -4788,7 +5034,7 @@ function resolveCbtImageUrl(raw) {
           if (lobbyStreak) { lobbyStreak.style.display = 'inline-flex'; lobbyStreak.textContent = `🔥 Streak: ${streak} Hari`; }
         }
 
-        // 2. Render Tabel Top 10 Siswa Paling Rajin Berlatih
+        // Render Tabel Top 10 Siswa Paling Rajin Berlatih + Ikon Lencana Utama
         const tbodyTop = document.getElementById('tbodyTop10Rajin');
         const topList = data.top_10_rajin || [];
         if (tbodyTop) {
@@ -4796,19 +5042,28 @@ function resolveCbtImageUrl(raw) {
             tbodyTop.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada catatan latihan CBT pada periode ini.</td></tr>`;
           } else {
             const medals = ['🥇', '🥈', '🥉'];
-            tbodyTop.innerHTML = topList.map((row, idx) => `
-              <tr>
-                <td><strong>${medals[idx] || `#${idx + 1}`}</strong></td>
-                <td><strong>${escapeHtml(row.nama)}</strong></td>
-                <td><span class="badge badge-neutral">${escapeHtml(row.rombel)}</span></td>
-                <td>${row.total_sesi} Sesi</td>
-                <td><span class="streak-pill">🔥 ${row.streak} Hari</span></td>
-              </tr>
-            `).join('');
+            tbodyTop.innerHTML = topList.map((row, idx) => {
+              let icons = '';
+              if (Number(row.streak || 0) >= 3) icons += '<span title="Pejuang Konsisten (Streak ≥ 3 Hari)">🔥</span> ';
+              if (Number(row.total_sesi || 0) >= 5) icons += '<span title="Pejuang Tekun (≥ 5 Sesi CBT)">🏅</span> ';
+              if (Number(row.skor_tertinggi || 0) >= 85) icons += '<span title="Master Kompetensi (Skor ≥ 85)">🏆</span>';
+
+              return `
+                <tr>
+                  <td><strong>${medals[idx] || `#${idx + 1}`}</strong></td>
+                  <td>
+                    <strong>${escapeHtml(row.nama)}</strong>
+                    ${icons ? `<span style="margin-left:6px; font-size:14px;">${icons}</span>` : ''}
+                  </td>
+                  <td><span class="badge badge-neutral">${escapeHtml(row.rombel)}</span></td>
+                  <td>${row.total_sesi} Sesi</td>
+                  <td><span class="streak-pill">🔥 ${row.streak} Hari</span></td>
+                </tr>
+              `;
+            }).join('');
           }
         }
 
-        // 3. Perbarui Tampilan Lobi CBT (Status Skor Terbaik, Micro Drill & Soal Salah)
         if (appState.cbtPaketList && appState.cbtPaketList.length) {
           renderDaftarPaketCBT(appState.cbtPaketList);
         }
@@ -4816,8 +5071,6 @@ function resolveCbtImageUrl(raw) {
       } catch (e) {}
     }
 
-    // Override renderDaftarPaketCBT agar mendukung Micro Drill Harian & Lencana Skor Terbaik
-    const _origRenderDaftarPaketCBT = renderDaftarPaketCBT;
     function normalizeIsoDateOnly(rawVal) {
       if (!rawVal) return '';
       const str = String(rawVal).trim();
@@ -4856,7 +5109,6 @@ function resolveCbtImageUrl(raw) {
       const terbaikMap = prog.paket_terbaik || {};
       const todayIso = getTodayLocalIso();
 
-      // Hanya tampilkan paket yang belum punya TANGGAL_TAYANG atau TANGGAL_TAYANG <= hari ini
       const visiblePaketWithIdx = appState.cbtPaketList
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => {
@@ -4865,7 +5117,6 @@ function resolveCbtImageUrl(raw) {
           return tglTayang <= todayIso;
         });
 
-      // Cari paket Daily Streak / Micro Drill yang tayang hari ini (atau aktif terbaru <= hari ini)
       let microEntry = visiblePaketWithIdx.find(({ p }) =>
         isJenisDailyStreak(p.jenis_paket) && normalizeIsoDateOnly(p.tanggal_tayang) === todayIso
       );
@@ -4896,7 +5147,6 @@ function resolveCbtImageUrl(raw) {
         microBox.style.display = 'none';
       }
 
-      // Paket reguler (bukan Daily Streak / Micro Drill)
       const regulerItems = visiblePaketWithIdx.filter(({ p }) => !isJenisDailyStreak(p.jenis_paket));
 
       if (!regulerItems.length) {
@@ -5068,7 +5318,7 @@ function resolveCbtImageUrl(raw) {
         if (data && data.status === 'ok') {
           btnEl.classList.add('sent');
           btnEl.textContent = '✓ Berhasil Diajukan ke Guru';
-          appState.guruMonitoringData = null; // Paksa refresh saat buka Mode Guru
+          appState.guruMonitoringData = null;
         } else {
           throw new Error((data && data.message) || 'Gagal');
         }
@@ -5189,7 +5439,8 @@ function resolveCbtImageUrl(raw) {
         </div>
       `).join('');
     }
-async function renderRadarPenguasaanMateri(cbtProgress) {
+
+    async function renderRadarPenguasaanMateri(cbtProgress) {
       const card = document.getElementById('radarMateriCard');
       if (!card) return;
 
@@ -5204,7 +5455,6 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
         return;
       }
 
-      // Gunakan cbtPaketList yang sudah dimuat jika ada, agar tidak fetch berulang
       let katalogPaket = (appState.cbtPaketList && appState.cbtPaketList.length)
         ? appState.cbtPaketList
         : (appState.paketLatihan || []);
@@ -5420,7 +5670,7 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
           <td><strong>${st.rata_skor !== null ? st.rata_skor : '-'}</strong></td>
           <td>
             <button type="button" class="btn btn-outline btn-sm" onclick="bukaRiwayatSiswaGuru('${escapeHtml(kelas)}', ${idx})">
-              Lihat Riwayat (${(st.riwayat_cbt_detail || []).length} CBT • ${(st.riwayat_to_detail || []).length} TO)
+              Lihat Riwayat &amp; TO
             </button>
           </td>
         </tr>
@@ -5429,70 +5679,63 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
 
     function bukaRiwayatSiswaGuru(kelas, idx) {
       const d = appState.guruMonitoringData || {};
-      const st = ((d.rekap_per_kelas || {})[kelas] || [])[idx];
+      const list = (d.rekap_per_kelas || {})[kelas] || [];
+      const st = list[idx];
       if (!st) return;
 
-      document.getElementById('guruStudentHistoryTitle').textContent = `${st.nama} (${kelas}) — Riwayat Daily Streak, CBT & TO`;
-      const cbtRows = st.riwayat_cbt_detail || [];
-      const toRows = st.riwayat_to_detail || [];
+      document.getElementById('guruStudentHistoryTitle').textContent = `Riwayat Belajar — ${st.nama} (${kelas})`;
+
+      const toRows = (st.riwayat_to || []).map(t => `
+        <tr>
+          <td><strong>${escapeHtml(t.nama_to)}</strong></td>
+          <td>${t.literasi !== null ? Number(t.literasi).toFixed(2) : '-'}</td>
+          <td>${t.numerasi !== null ? Number(t.numerasi).toFixed(2) : '-'}</td>
+          <td><strong>${t.rata !== null ? Number(t.rata).toFixed(2) : '-'}</strong></td>
+        </tr>
+      `).join('');
+
+      const cbtRows = (st.riwayat_cbt || []).map(c => `
+        <tr>
+          <td>${escapeHtml(c.tanggal)}</td>
+          <td><strong>${escapeHtml(c.judul_paket)}</strong></td>
+          <td><span class="badge badge-info">${escapeHtml(c.mapel)}</span></td>
+          <td><strong>${c.skor}</strong> (${c.benar}/${c.total_soal})</td>
+          <td><span class="badge ${c.skor >= 65 ? 'badge-success' : 'badge-warning'}">${escapeHtml(c.predikat)}</span></td>
+        </tr>
+      `).join('');
 
       document.getElementById('guruStudentHistoryBody').innerHTML = `
-        <h4 style="font-size:14px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
-          1. Riwayat Pengerjaan Daily Streak &amp; Latihan Mandiri CBT
-        </h4>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+          <span class="streak-pill">🔥 Streak: ${st.streak || 0} Hari</span>
+          <span class="badge badge-info">Total Latihan CBT: ${st.total_sesi} Sesi</span>
+          <span class="badge badge-success">Skor Tertinggi CBT: ${st.skor_tertinggi ?? '-'}</span>
+        </div>
+
+        <h4 style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:8px;">1. Riwayat Nilai Try Out Resmi</h4>
         <div class="table-responsive" style="margin-bottom:18px;">
           <table>
             <thead>
-              <tr>
-                <th>Waktu Pengerjaan</th>
-                <th>Paket Soal</th>
-                <th>Mapel</th>
-                <th>Benar</th>
-                <th>Skor</th>
-              </tr>
+              <tr><th>Tahap TO</th><th>Literasi</th><th>Numerasi</th><th>Rata-Rata</th></tr>
             </thead>
             <tbody>
-              ${cbtRows.length ? cbtRows.map(r => `
-                <tr>
-                  <td>${escapeHtml(r.waktu)}</td>
-                  <td><strong>${escapeHtml(r.judul_paket)}</strong></td>
-                  <td>${escapeHtml(r.mapel)}</td>
-                  <td>${r.benar}/${r.total_soal}</td>
-                  <td><strong style="color:${r.skor >= 65 ? 'var(--success)' : 'var(--danger)'};">${r.skor}</strong></td>
-                </tr>
-              `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada riwayat pengerjaan CBT / Daily Streak.</td></tr>`}
+              ${toRows || '<tr><td colspan="4" style="text-align:center; color:var(--text-soft);">Belum ada data nilai Try Out.</td></tr>'}
             </tbody>
           </table>
         </div>
 
-        <h4 style="font-size:14px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
-          2. Riwayat Capaian Try Out (TO) Resmi
-        </h4>
+        <h4 style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:8px;">2. Log Pengerjaan Harian CBT (Tanggal &amp; Paket)</h4>
         <div class="table-responsive">
           <table>
             <thead>
-              <tr>
-                <th>Tahap TO</th>
-                <th>Tanggal</th>
-                <th>Literasi</th>
-                <th>Numerasi</th>
-                <th>Rata-Rata</th>
-              </tr>
+              <tr><th>Tanggal</th><th>Paket Soal</th><th>Mapel</th><th>Skor</th><th>Status</th></tr>
             </thead>
             <tbody>
-              ${toRows.length ? toRows.map(t => `
-                <tr>
-                  <td><strong>${escapeHtml(t.nama_to)}</strong></td>
-                  <td>${escapeHtml(t.tanggal)}</td>
-                  <td>${t.literasi !== null ? t.literasi.toFixed(2) : '-'}</td>
-                  <td>${t.numerasi !== null ? t.numerasi.toFixed(2) : '-'}</td>
-                  <td><strong>${t.rata !== null ? t.rata.toFixed(2) : '-'}</strong></td>
-                </tr>
-              `).join('') : `<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Belum ada data nilai Try Out resmi.</td></tr>`}
+              ${cbtRows || '<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Siswa belum pernah mengerjakan paket CBT.</td></tr>'}
             </tbody>
           </table>
         </div>
       `;
+
       document.getElementById('guruStudentHistoryModal').classList.add('open');
     }
 
@@ -5505,149 +5748,171 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
       const kelas = document.getElementById('filterGuruKelasRekap').value;
       const list = (d.rekap_per_kelas || {})[kelas] || [];
       if (!list.length) {
-        alert('Tidak ada data siswa pada kelas yang dipilih.');
+        alert('Tidak ada data untuk diekspor pada kelas ini.');
         return;
       }
 
-      const headers = ['NIS', 'Nama Siswa', 'Kelas', 'Total Sesi CBT', 'Daily Streak (Hari)', 'Skor Tertinggi CBT', 'Rata-Rata CBT', 'Nilai TO Terakhir', 'Daftar Paket Selesai'];
+      const headers = ['NIS', 'Nama Siswa', 'Kelas', 'Total Sesi CBT', 'Daily Streak (Hari)', 'Skor Tertinggi CBT', 'Rata-Rata CBT', 'Detail Riwayat CBT'];
       const rows = list.map(st => {
-        const lastTo = (st.riwayat_to_detail && st.riwayat_to_detail.length)
-          ? st.riwayat_to_detail[st.riwayat_to_detail.length - 1].rata
-          : '';
+        const detailTeks = (st.riwayat_cbt || [])
+          .map(c => `${c.tanggal}: ${c.judul_paket} (${c.skor})`)
+          .join(' | ');
         return [
           st.nis,
-          st.nama,
+          `"${String(st.nama || '').replace(/"/g, '""')}"`,
           kelas,
           st.total_sesi,
           st.streak || 0,
-          st.skor_tertinggi !== null ? st.skor_tertinggi : '',
-          st.rata_skor !== null ? st.rata_skor : '',
-          lastTo,
-          (st.paket_selesai || []).join(' | ')
-        ].map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(';');
+          st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-',
+          st.rata_skor !== null ? st.rata_skor : '-',
+          `"${detailTeks.replace(/"/g, '""')}"`
+        ].join(',');
       });
 
-      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\r\n');
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Rekap_TKA_CBT_${kelas}_${appState.periode || '2026-27'}.csv`;
+      a.download = `Rekap_CBT_${kelas}_${appState.periode || '2026-27'}.csv`;
+      document.body.appendChild(a);
       a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     }
 
     function initFilterAnalisisButirGuru() {
       const d = appState.guruMonitoringData || {};
-      const paketArr = d.analisis_butir_soal || [];
+      const analisisList = d.analisis_butir || [];
       const sel = document.getElementById('filterGuruPaketButir');
       if (!sel) return;
 
-      if (!paketArr.length) {
-        sel.innerHTML = `<option value="">Belum ada paket yang dikerjakan siswa</option>`;
+      if (!analisisList.length) {
+        sel.innerHTML = `<option value="">Belum ada paket soal</option>`;
         document.getElementById('tbodyGuruAnalisisButir').innerHTML =
           `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Belum ada data pengerjaan soal untuk dianalisis.</td></tr>`;
         return;
       }
 
-      sel.innerHTML = paketArr.map((p, idx) =>
-        `<option value="${idx}">${escapeHtml(p.judul_paket)} (${p.total_pengerjaan}x dikerjakan)</option>`
+      const prevVal = sel.value;
+      sel.innerHTML = analisisList.map(p =>
+        `<option value="${escapeHtml(p.id_paket)}">${escapeHtml(p.judul_paket)} (${escapeHtml(p.mapel)})</option>`
       ).join('');
+
+      if (prevVal && analisisList.some(p => p.id_paket === prevVal)) {
+        sel.value = prevVal;
+      }
       renderTabelAnalisisButirGuru();
     }
 
     function renderTabelAnalisisButirGuru() {
       const d = appState.guruMonitoringData || {};
-      const paketArr = d.analisis_butir_soal || [];
-      const idx = parseInt(document.getElementById('filterGuruPaketButir').value || '0', 10);
-      const paket = paketArr[idx];
+      const analisisList = d.analisis_butir || [];
+      const idPaket = document.getElementById('filterGuruPaketButir').value;
+      const pkt = analisisList.find(p => p.id_paket === idPaket) || analisisList[0];
       const tbody = document.getElementById('tbodyGuruAnalisisButir');
 
-      if (!paket || !paket.butir || !paket.butir.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Data butir soal tidak tersedia.</td></tr>`;
+      if (!pkt || !pkt.butir || !pkt.butir.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Belum ada butir soal pada paket ini.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = paket.butir.map(b => {
-        const badgeCls = b.persen_benar >= 70 ? 'badge-success' : (b.persen_benar >= 50 ? 'badge-warning' : 'badge-danger');
+      tbody.innerHTML = pkt.butir.map(b => {
+        const pct = b.persen_benar;
+        let badgeCls = 'badge-neutral';
+        let labelPct = 'Belum Dikerjakan';
+        if (pct !== null && pct !== undefined) {
+          labelPct = `${pct}% Tuntas`;
+          badgeCls = pct >= 70 ? 'badge-success' : (pct >= 45 ? 'badge-warning' : 'badge-danger');
+        }
+
         return `
           <tr>
             <td><strong>#${b.no_soal}</strong></td>
-            <td>${escapeHtml(b.materi)}<br><span style="font-size:11.5px; color:var(--text-soft);">${escapeHtml(b.tipe)}</span></td>
-            <td>${escapeHtml(b.pertanyaan.substring(0, 95))}${b.pertanyaan.length > 95 ? '...' : ''}</td>
+            <td>
+              <span class="badge badge-info">${escapeHtml(b.tipe)}</span><br>
+              <span style="font-size:12px; color:var(--text-muted);">${escapeHtml(b.materi)}</span>
+            </td>
+            <td style="max-width:340px;">
+              ${escapeHtml(b.cuplikan)}...
+              <div style="margin-top:4px;">
+                <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px; font-size:11.5px;"
+                  onclick="bukaDetailSoalGuru('${escapeHtml(pkt.id_paket)}', '${b.no_soal}', '${escapeHtml(pkt.judul_paket)}')">
+                  Lihat Soal Penuh
+                </button>
+              </div>
+            </td>
             <td><strong>${escapeHtml(b.kunci)}</strong></td>
-            <td><span style="color:var(--success); font-weight:700;">${b.jumlah_benar} Benar</span> • <span style="color:var(--danger);">${b.jumlah_salah} Salah</span></td>
-            <td><span class="badge ${badgeCls}">${b.persen_benar}% Tuntas</span></td>
+            <td>
+              <span style="color:var(--success); font-weight:700;">${b.jumlah_benar} Benar</span> /
+              <span style="color:var(--danger); font-weight:700;">${b.jumlah_salah} Salah</span>
+            </td>
+            <td><span class="badge ${badgeCls}">${labelPct}</span></td>
           </tr>
         `;
       }).join('');
     }
 
     async function bukaDetailSoalGuru(idPaket, noSoal, judulPaket) {
-      const modal = document.getElementById('guruFullSoalModal');
-      const titleEl = document.getElementById('guruFullSoalTitle');
+      document.getElementById('guruFullSoalTitle').textContent = `${judulPaket || idPaket} — Soal #${noSoal}`;
       const bodyEl = document.getElementById('guruFullSoalBody');
-
-      titleEl.textContent = `${judulPaket || idPaket} — Soal No. ${noSoal}`;
-      bodyEl.innerHTML = `<div class="loader-wrap"><div class="spinner"></div><p>Memuat detail soal dan gambar...</p></div>`;
-      modal.classList.add('open');
+      bodyEl.innerHTML = `<div class="loader-wrap"><div class="spinner"></div><p>Memuat detail butir soal...</p></div>`;
+      document.getElementById('guruFullSoalModal').classList.add('open');
 
       if (!appState.cbtPaketList || !appState.cbtPaketList.length) {
         try {
           const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
           const res = await fetch(url, { method: 'GET', redirect: 'follow' });
           const data = await res.json();
-          if (data && Array.isArray(data.paket)) appState.cbtPaketList = data.paket;
+          if (data && Array.isArray(data.paket)) {
+            appState.cbtPaketList = data.paket;
+          }
         } catch (e) {}
       }
 
-      const paket = (appState.cbtPaketList || []).find(p => String(p.id_paket).trim() === String(idPaket).trim());
+      const pkt = (appState.cbtPaketList || []).find(p => String(p.id_paket).trim() === String(idPaket).trim());
       const noNum = parseInt(noSoal, 10);
-      const soal = paket && Array.isArray(paket.soal)
-        ? (paket.soal.find(s => Number(s.no) === noNum) || paket.soal[noNum - 1])
+      const soal = pkt && Array.isArray(pkt.soal)
+        ? (pkt.soal.find((s, i) => Number(s.no || (i + 1)) === noNum) || pkt.soal[noNum - 1])
         : null;
 
       if (!soal) {
-        bodyEl.innerHTML = `<div class="alert alert-warning">Detail lengkap butir soal tidak ditemukan di paket aktif (kemungkinan paket telah dinonaktifkan atau nomor soal berubah).</div>`;
+        bodyEl.innerHTML = `<div class="alert alert-warning">Detail naskah soal untuk paket <strong>${escapeHtml(idPaket)}</strong> nomor <strong>#${escapeHtml(noSoal)}</strong> tidak ditemukan di Bank Soal aktif.</div>`;
         return;
       }
 
+      const opsiKeys = getActiveOpsiKeys(soal);
       const imgSrc = soal.gambar_url ? resolveCbtImageUrl(soal.gambar_url) : '';
       const rawIdMatch = soal.gambar_url ? String(soal.gambar_url).match(/[-\w]{25,}/) : null;
       const fallbackSrc = rawIdMatch ? `https://drive.google.com/thumbnail?id=${rawIdMatch[0]}&sz=w1000` : '';
-      const opsiKeys = getActiveOpsiKeys(soal);
 
       bodyEl.innerHTML = `
-        <div style="margin-bottom:10px;">
+        <div style="margin-bottom:10px; display:flex; gap:8px; flex-wrap:wrap;">
           <span class="badge badge-info">Tipe: ${escapeHtml(getTipeSoal(soal))}</span>
-          <span class="badge badge-neutral" style="margin-left:6px;">Materi: ${escapeHtml(soal.materi || paket.mapel || '-')}</span>
+          <span class="badge badge-neutral">Materi: ${escapeHtml(soal.materi || '-')}</span>
         </div>
         ${soal.stimulus ? `<div class="stimulus-box">${escapeHtml(soal.stimulus)}</div>` : ''}
         ${imgSrc ? `
           <div style="margin-bottom:14px; text-align:center;">
             <img src="${escapeHtml(imgSrc)}"
                  onerror="if(this.dataset.retried!=='1' && '${escapeHtml(fallbackSrc)}'){this.dataset.retried='1';this.src='${escapeHtml(fallbackSrc)}';}"
-                 alt="Ilustrasi Soal"
-                 style="max-width:100%; max-height:420px; border-radius:10px; border:1px solid var(--border); background:#FFFFFF;" />
+                 alt="Gambar Soal"
+                 style="max-width:100%; max-height:360px; border-radius:10px; border:1px solid var(--border); background:#FFFFFF;" />
           </div>
         ` : ''}
-        <div style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:12px;">
-          ${escapeHtml(soal.pertanyaan)}
+        <div style="font-size:15px; font-weight:700; color:var(--text); margin-bottom:12px;">${escapeHtml(soal.pertanyaan)}</div>
+        <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:14px;">
+          ${opsiKeys.map(k => `
+            <div style="padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:#F8FAFC; font-size:13.5px;">
+              <strong>${k}.</strong> ${escapeHtml(soal.opsi[k])}
+            </div>
+          `).join('')}
         </div>
-        ${opsiKeys.length ? `
-          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
-            ${opsiKeys.map(k => `
-              <div style="padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:#F8FAFC; font-size:13.5px;">
-                <strong>${k}.</strong> ${escapeHtml(soal.opsi[k])}
-              </div>
-            `).join('')}
-          </div>
-        ` : ''}
-        <div style="background:#F0FDF4; border:1px solid var(--primary-border); padding:12px 14px; border-radius:10px; font-size:13.5px; margin-bottom:10px;">
-          <strong>Kunci Jawaban:</strong> <span style="color:var(--success); font-weight:800;">${escapeHtml(soal.kunci || '-')}</span>
+        <div class="alert alert-info" style="margin-bottom:10px;">
+          <strong>Kunci Jawaban:</strong> ${escapeHtml(soal.kunci || '-')}
         </div>
         ${soal.pembahasan ? `
-          <div style="background:#FFFBEB; border:1px solid #FDE68A; padding:12px 14px; border-radius:10px; font-size:13.5px; color:#78350F;">
+          <div style="background:#F0FDF4; border:1px solid var(--primary-border); padding:12px; border-radius:8px; font-size:13.5px; color:var(--text);">
             <strong>Pembahasan:</strong> ${escapeHtml(soal.pembahasan)}
           </div>
         ` : ''}
@@ -5656,59 +5921,55 @@ async function renderRadarPenguasaanMateri(cbtProgress) {
 
     function closeGuruFullSoalModal() {
       document.getElementById('guruFullSoalModal').classList.remove('open');
-      document.getElementById('guruFullSoalBody').innerHTML = '';
     }
 
     async function tandaiRequestSudahDibahas(idPaket, noSoal) {
       try {
         const params = new URLSearchParams({
-          action: 'selesai_request_pembahasan',
+          action: 'selesaikan_request',
+          periode: appState.periode || '2026-27',
           id_paket: idPaket,
-          no_soal: noSoal
+          no_soal: String(noSoal)
         });
-        await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
-        loadMonitoringGuruData(true);
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+        if (data && data.status === 'ok') {
+          loadMonitoringGuruData(true);
+        }
       } catch (e) {}
     }
 
-async function initSsoFromAtsar() {
-  const params   = new URLSearchParams(window.location.search);
-  const ssoRole  = params.get('sso_role');
-  const ssoUid   = params.get('uid');
-  const ssoToken = params.get('token');
+    /* =====================================================================
+       SSO HANDSHAKE DARI PORTAL ATSAR (KHUSUS GURU)
+       ===================================================================== */
+    async function initSsoFromAtsar() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const ssoToken = urlParams.get('sso_token');
+      if (!ssoToken) return false;
 
-  if (!ssoRole || !ssoUid || !ssoToken) return false;
-
-  // Bersihkan parameter URL agar tampilan alamat bersih
-  window.history.replaceState({}, document.title, window.location.pathname);
-
-  const endpoint = `${API_URL}?action=sso_login&sso_role=${encodeURIComponent(ssoRole)}&uid=${encodeURIComponent(ssoUid)}&token=${encodeURIComponent(ssoToken)}`;
-
-  try {
-    const response = await fetch(endpoint, { method: 'GET', redirect: 'follow' });
-    const result = await response.json();
-
-    if (result.status === 'ok') {
       try {
-        localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(result));
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
       } catch (e) {}
 
-      applyPortalUserSession(result, true);
-      return true;
-    } else {
-      const errBox = document.getElementById('gkError');
-      if (errBox) {
-        errBox.style.display = 'block';
-        errBox.textContent = result.message || 'Gagal verifikasi SSO dari ATSAR.';
+      try {
+        const verifyUrl = `${API_URL}?action=verify_sso_token&token=${encodeURIComponent(ssoToken)}&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
+        const res = await fetch(verifyUrl, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+
+        if (data && data.status === 'ok' && data.role === 'guru') {
+          try {
+            localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(data));
+          } catch (err) {}
+
+          applyPortalUserSession(data, true);
+          return true;
+        }
+      } catch (err) {
+        console.warn('SSO Atsar gagal diverifikasi, dialihkan ke login manual:', err);
       }
       return false;
     }
-  } catch (err) {
-    console.error('Gagal memproses SSO dari ATSAR:', err);
-    return false;
-  }
-}
-
   </script>
 </body>
 </html>
