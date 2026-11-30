@@ -4141,7 +4141,7 @@
       const cacheKey = `tka_cbt_paket_${periodeAktif}`;
 
       try {
-        const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode)}`;
+        const url = `${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode)}&_t=${Date.now()}`;
         const res = await fetch(url, { method: 'GET', redirect: 'follow' });
         if (!res.ok) return;
         const data = await res.json();
