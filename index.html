@@ -1239,9 +1239,21 @@
       display: none !important;
     }
 
-    body.exam-lock-mode #cbtExamWrapper {
-      user-select: none;
-      -webkit-user-select: none;
+    body.exam-lock-mode {
+      overscroll-behavior: none;
+      touch-action: manipulation;
+    }
+
+    body.exam-lock-mode #cbtExamWrapper,
+    body.exam-lock-mode #cbtExamWrapper * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
+      -webkit-touch-callout: none !important;
+    }
+
+    body.exam-lock-mode #cbtExamWrapper img {
+      -webkit-user-drag: none;
+      pointer-events: none;
     }
 
     .violation-modal-box {
@@ -3827,6 +3839,7 @@
       isExamLockActive = true;
       document.body.classList.add('exam-lock-mode');
       enterFullscreenSafe();
+      setTimeout(syncExamViewportBaseline, 500);
     }
 
     function disableExamLock() {
@@ -3925,7 +3938,36 @@
 
     window.addEventListener('blur', () => {
       if (isExamLockActive) {
-        triggerExamViolation('Terdeteksi meninggalkan layar ujian (split-screen / jendela lain aktif).');
+        const examBox = document.getElementById('cbtExamWrapper');
+        if (examBox) examBox.style.filter = 'blur(14px)';
+        triggerExamViolation('Terdeteksi meninggalkan layar ujian atau membuka jendela mengambang (Floating App).');
+      }
+    });
+
+    window.addEventListener('focus', () => {
+      const examBox = document.getElementById('cbtExamWrapper');
+      if (examBox && (!appState.cbtPenaltyUntil || Date.now() >= appState.cbtPenaltyUntil)) {
+        examBox.style.filter = 'none';
+      }
+    });
+
+    // Deteksi Split-Screen atau perubahan tinggi layar mendadak di HP/Tablet saat ujian
+    let examBaseWidth = 0;
+    let examBaseHeight = 0;
+
+    function syncExamViewportBaseline() {
+      examBaseWidth = window.innerWidth;
+      examBaseHeight = window.innerHeight;
+    }
+
+    window.addEventListener('resize', () => {
+      if (!isExamLockActive || !examBaseWidth || !examBaseHeight) return;
+      const widthDrop = Math.abs(window.innerWidth - examBaseWidth) > 80;
+      const heightDrop = (examBaseHeight - window.innerHeight) > 160;
+      if (widthDrop || heightDrop) {
+        const examBox = document.getElementById('cbtExamWrapper');
+        if (examBox) examBox.style.filter = 'blur(14px)';
+        triggerExamViolation('Terdeteksi perubahan ukuran layar (Split Screen / Multi-Window HP).');
       }
     });
 
@@ -3939,12 +3981,28 @@
       if (isExamLockActive) e.preventDefault();
     });
 
+    document.addEventListener('copy', (e) => { if (isExamLockActive) e.preventDefault(); });
+    document.addEventListener('cut', (e) => { if (isExamLockActive) e.preventDefault(); });
+    document.addEventListener('dragstart', (e) => { if (isExamLockActive) e.preventDefault(); });
+
     document.addEventListener('keydown', (e) => {
       if (!isExamLockActive) return;
-      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'u', 's', 'p', 't', 'n', 'w'].includes(e.key.toLowerCase())) {
+
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a', 'u', 's', 'p', 't', 'n', 'w', 'r', 'f', 'g', 'h', 'j'].includes(key)) {
         e.preventDefault();
       }
-      if (e.key === 'F12') e.preventDefault();
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) {
+        e.preventDefault();
+      }
+      if (e.key.startsWith('F') && e.key.length > 1) {
+        e.preventDefault();
+      }
+      if (e.key === 'PrintScreen') {
+        e.preventDefault();
+        if (navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
+        triggerExamViolation('Terdeteksi menekan tombol tangkapan layar (PrintScreen).');
+      }
     });
 
     function shuffleArray(arr) {
@@ -4032,6 +4090,20 @@
       };
     }
 
+    function encodeSecureStorage(obj) {
+      try {
+        const json = JSON.stringify(obj);
+        return btoa(unescape(encodeURIComponent(json))).split('').reverse().join('');
+      } catch (e) { return ''; }
+    }
+
+    function decodeSecureStorage(str) {
+      try {
+        const reversed = String(str || '').split('').reverse().join('');
+        return JSON.parse(decodeURIComponent(escape(atob(reversed))));
+      } catch (e) { return null; }
+    }
+
     function saveCbtSessionState() {
       if (!appState.cbtActivePaket) return;
       const payload = {
@@ -4046,7 +4118,7 @@
         endTimestamp: appState.cbtEndTimestamp
       };
       try {
-        localStorage.setItem(CBT_SESSION_STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(CBT_SESSION_STORAGE_KEY, encodeSecureStorage(payload));
       } catch (e) {}
     }
 
@@ -4061,8 +4133,11 @@
       try {
         const raw = localStorage.getItem(CBT_SESSION_STORAGE_KEY);
         if (!raw) return false;
-        const saved = JSON.parse(raw);
-        if (!saved || !saved.paket || !saved.endTimestamp) return false;
+        const saved = decodeSecureStorage(raw);
+        if (!saved || !saved.paket || !saved.endTimestamp) {
+          clearCbtSessionState();
+          return false;
+        }
 
         const remainingSecs = Math.floor((saved.endTimestamp - Date.now()) / 1000);
         if (remainingSecs <= 0) {
@@ -4339,6 +4414,34 @@
       pendingPaketIndex = null;
     }
 
+    function acakOpsiSoalPG(soalObj) {
+      const tipe = getTipeSoal(soalObj);
+      // Hanya acak opsi untuk Pilihan Ganda (PG) dan PG Kompleks (PGK), jangan acak tabel Benar/Salah (BS)
+      if (tipe !== 'PG' && tipe !== 'PGK') return soalObj;
+
+      const keys = getActiveOpsiKeys(soalObj);
+      if (keys.length < 2) return soalObj;
+
+      const shuffledKeys = shuffleArray(keys);
+      const newOpsi = {};
+      const oldToNewMap = {};
+
+      keys.forEach((newKey, idx) => {
+        const oldKey = shuffledKeys[idx];
+        newOpsi[newKey] = soalObj.opsi[oldKey];
+        oldToNewMap[oldKey] = newKey;
+      });
+
+      const oldKunciArr = String(soalObj.kunci || '').split(',').map(k => k.trim().toUpperCase()).filter(Boolean);
+      const newKunciArr = oldKunciArr.map(ok => oldToNewMap[ok] || ok).sort();
+
+      return {
+        ...soalObj,
+        opsi: newOpsi,
+        kunci: newKunciArr.join(',')
+      };
+    }
+
     function konfirmasiMulaiCBT(e) {
       e.preventDefault();
       if (pendingPaketIndex === null) return;
@@ -4352,7 +4455,7 @@
 
       const randomizedPaket = {
         ...basePaket,
-        soal: shuffleArray(basePaket.soal).map((s, idx) => ({
+        soal: shuffleArray(basePaket.soal).map((s, idx) => acakOpsiSoalPG({
           ...s,
           source_paket_id: s.source_paket_id || basePaket.id_paket,
           no_soal_asli: s.no || s.no_soal_asli || (idx + 1)
