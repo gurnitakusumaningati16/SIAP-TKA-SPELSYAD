@@ -3897,6 +3897,11 @@
     }
 
     function showViolationModal(reasonText, isLocked) {
+      // Tutup modal konfirmasi / zoom jika sedang terbuka agar tidak menutupi peringatan pengawas
+      const confirmModal = document.getElementById('cbtConfirmSubmitModal');
+      if (confirmModal) confirmModal.classList.remove('open');
+      const zoomModal = document.getElementById('cbtImageZoomModal');
+      if (zoomModal) zoomModal.classList.remove('open');
       document.getElementById('cbtViolationReason').textContent = reasonText;
       const counterEl = document.getElementById('cbtViolationCounterText');
       const penaltyBox = document.getElementById('cbtPenaltyTimerBox');
@@ -3952,6 +3957,8 @@
     function resumeFromViolation() {
       if (appState.cbtPenaltyUntil && Date.now() < appState.cbtPenaltyUntil) return;
       document.getElementById('cbtViolationModal').classList.remove('open');
+      const examBox = document.getElementById('cbtExamWrapper');
+      if (examBox) examBox.style.filter = 'none';
       enterFullscreenSafe();
     }
 
@@ -4010,25 +4017,34 @@
     document.addEventListener('cut', (e) => { if (isExamLockActive) e.preventDefault(); });
     document.addEventListener('dragstart', (e) => { if (isExamLockActive) e.preventDefault(); });
 
-    document.addEventListener('keydown', (e) => {
+    function handleForbiddenKeyEvent(e) {
       if (!isExamLockActive) return;
 
-      const key = e.key.toLowerCase();
+      const key = String(e.key || '').toLowerCase();
+      // Blokir Ctrl/Cmd + huruf terlarang
       if ((e.ctrlKey || e.metaKey) && ['c', 'v', 'x', 'a', 'u', 's', 'p', 't', 'n', 'w', 'r', 'f', 'g', 'h', 'j'].includes(key)) {
         e.preventDefault();
       }
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(key)) {
+      // Blokir Ctrl+Shift+I / J / C / K (DevTools) & Win+Shift+S (Snipping Tool)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k', 's'].includes(key)) {
         e.preventDefault();
       }
-      if (e.key.startsWith('F') && e.key.length > 1) {
+      // Blokir tombol fungsi F1 - F12
+      if (e.key && e.key.startsWith('F') && e.key.length > 1) {
         e.preventDefault();
       }
-      if (e.key === 'PrintScreen') {
+      // Deteksi PrintScreen baik saat ditekan maupun dilepas
+      if (e.key === 'PrintScreen' || e.keyCode === 44) {
         e.preventDefault();
+        const examBox = document.getElementById('cbtExamWrapper');
+        if (examBox) examBox.style.filter = 'blur(14px)';
         if (navigator.clipboard) navigator.clipboard.writeText('').catch(() => {});
         triggerExamViolation('Terdeteksi menekan tombol tangkapan layar (PrintScreen).');
       }
-    });
+    }
+
+    document.addEventListener('keydown', handleForbiddenKeyEvent);
+    document.addEventListener('keyup', handleForbiddenKeyEvent);
 
     function shuffleArray(arr) {
       const copy = [...arr];
