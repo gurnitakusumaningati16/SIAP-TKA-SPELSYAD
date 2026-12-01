@@ -2450,6 +2450,31 @@
     </div>
   </div>
 
+<!-- MODAL KONFIRMASI KUMPULKAN JAWABAN CBT (ANTI-BLUR) -->
+  <div id="cbtConfirmSubmitModal" class="modal-backdrop" style="z-index: 2100;">
+    <div style="background: #FFFFFF; width: 100%; max-width: 430px; border-radius: 16px; overflow: hidden; border: 2px solid var(--primary); box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35); text-align: center;">
+      <div style="background: var(--primary-dark); color: #FFFFFF; padding: 15px 20px; font-weight: 800; font-size: 16px;">
+        Konfirmasi Pengumpulan Jawaban
+      </div>
+      <div style="padding: 22px;">
+        <p id="cbtConfirmSubmitText" style="font-size: 14px; color: var(--text); margin-bottom: 10px; line-height: 1.55;">
+          Apakah Anda yakin akan mengumpulkan jawaban sekarang?
+        </p>
+        <p style="font-size: 12.5px; color: var(--text-soft); margin-bottom: 18px;">
+          Jika masih ragu, pilih tombol <strong>Kembali Koreksi</strong> untuk memeriksa ulang jawaban Anda.
+        </p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+          <button type="button" class="btn btn-outline" style="flex: 1;" onclick="batalKumpulkanCBT()">
+            Kembali Koreksi
+          </button>
+          <button type="button" class="btn btn-primary" style="flex: 1;" onclick="prosesKumpulkanCBT()">
+            Ya, Kumpulkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL PERINGATAN PELANGGARAN UJIAN (ANTI-PINDAH TAB/APLIKASI) -->
   <div id="cbtViolationModal" class="modal-backdrop" style="z-index: 2000;">
     <div class="violation-modal-box">
@@ -4859,11 +4884,31 @@
       if (!isTimeUp) {
         let terjawab = 0;
         paket.soal.forEach((_, i) => { if (isSoalTerjawab(i)) terjawab++; });
-        const konfirmasi = confirm(
-          `Halo ${student.nama} (NIS: ${student.nis}), Anda telah menjawab ${terjawab} dari ${paket.soal.length} soal.\n\nApakah Anda yakin akan mengumpulkan jawaban sekarang?`
-        );
-        if (!konfirmasi) return;
+        const belumTerjawab = paket.soal.length - terjawab;
+
+        const infoTambahan = belumTerjawab > 0
+          ? `<br><span style="color:var(--danger); font-weight:700;">Perhatian: Masih ada ${belumTerjawab} soal yang belum dijawab!</span>`
+          : `<br><span style="color:var(--success); font-weight:700;">Semua soal sudah terjawab.</span>`;
+
+        document.getElementById('cbtConfirmSubmitText').innerHTML =
+          `Halo <strong>${escapeHtml(student.nama)}</strong> (NIS: ${escapeHtml(student.nis)}), Anda telah menjawab <strong>${terjawab} dari ${paket.soal.length} soal</strong>.${infoTambahan}<br><br>Apakah Anda yakin akan mengumpulkan jawaban sekarang?`;
+
+        document.getElementById('cbtConfirmSubmitModal').classList.add('open');
+        return;
       }
+
+      prosesKumpulkanCBT();
+    }
+
+    function batalKumpulkanCBT() {
+      document.getElementById('cbtConfirmSubmitModal').classList.remove('open');
+    }
+
+    function prosesKumpulkanCBT() {
+      document.getElementById('cbtConfirmSubmitModal').classList.remove('open');
+      const paket = appState.cbtActivePaket;
+      if (!paket) return;
+      const student = appState.cbtStudent || { nama: 'Siswa', nis: '-' };
 
       if (appState.cbtTimerInterval) clearInterval(appState.cbtTimerInterval);
 
