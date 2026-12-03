@@ -1764,6 +1764,24 @@
 
         <div id="loginError" class="alert alert-danger" style="display:none;"></div>
 
+      <!-- PEMILIH CEPAT KHUSUS MODE GURU (TANPA KETIK NIS/NISN) -->
+        <div id="guruQuickSelectStudentBox" style="display:none; background:#F0FDF4; border:1.5px solid var(--primary-border); border-radius:12px; padding:14px; margin-bottom:16px;">
+          <div style="font-size:13px; font-weight:800; color:var(--primary-dark); margin-bottom:8px;">
+            ⚡ Akses Cepat Mode Guru (Pilih Kelas &amp; Nama Siswa)
+          </div>
+          <div style="display:grid; grid-template-columns: 120px 1fr; gap:8px;">
+            <select id="quickSelectKelasGuru" class="form-control" style="padding:9px 10px; font-size:13px;" onchange="populateQuickSelectSiswaGuru()">
+              <option value="IX-A">IX-A</option>
+              <option value="IX-B">IX-B</option>
+              <option value="IX-C">IX-C</option>
+              <option value="IX-D">IX-D</option>
+            </select>
+            <select id="quickSelectNamaGuru" class="form-control" style="padding:9px 10px; font-size:13px;" onchange="onQuickSelectSiswaGuruChange()">
+              <option value="">-- Pilih Nama Siswa --</option>
+            </select>
+          </div>
+        </div>
+
         <form onsubmit="handleCekLaporan(event)">
           <div class="form-group">
             <label for="inputNis">Nomor Induk Siswa (NIS)</label>
@@ -5902,9 +5920,12 @@
           <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
           <td><strong style="color:var(--primary);">${st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-'}</strong></td>
           <td><strong>${st.rata_skor !== null ? st.rata_skor : '-'}</strong></td>
-          <td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-outline btn-sm" onclick="bukaRiwayatSiswaGuru('${escapeHtml(kelas)}', ${idx})">
-              Lihat Riwayat &amp; TO
+              Ringkasan
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="bukaLaporanLengkapSiswaDariGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nisn || '')}')">
+              Laporan &amp; PDF
             </button>
           </td>
         </tr>
@@ -6013,6 +6034,48 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+    }
+      function initGuruQuickStudentPicker() {
+      const isGuru = appState.portalUser && appState.portalUser.role === 'guru';
+      const box = document.getElementById('guruQuickSelectStudentBox');
+      if (!box) return;
+
+      box.style.display = isGuru ? 'block' : 'none';
+      if (isGuru) {
+        populateQuickSelectSiswaGuru();
+      }
+    }
+
+    function populateQuickSelectSiswaGuru() {
+      const d = appState.guruMonitoringData || {};
+      const perKelas = d.rekap_per_kelas || {};
+      const kelasEl = document.getElementById('quickSelectKelasGuru');
+      const namaEl = document.getElementById('quickSelectNamaGuru');
+      if (!kelasEl || !namaEl) return;
+
+      const list = perKelas[kelasEl.value] || [];
+      if (!list.length) {
+        namaEl.innerHTML = `<option value="">Data siswa kelas ${escapeHtml(kelasEl.value)} belum dimuat...</option>`;
+        return;
+      }
+
+      namaEl.innerHTML = `<option value="">-- Pilih Siswa (${list.length} siswa) --</option>` +
+        list.map(st => `<option value="${escapeHtml(st.nis)}|${escapeHtml(st.nisn || '')}">${escapeHtml(st.nama)} (NIS: ${escapeHtml(st.nis)})</option>`).join('');
+    }
+
+    function onQuickSelectSiswaGuruChange() {
+      const val = document.getElementById('quickSelectNamaGuru').value;
+      if (!val) return;
+      const [nis, nisn] = val.split('|');
+      bukaLaporanLengkapSiswaDariGuru(nis, nisn);
+    }
+
+    function bukaLaporanLengkapSiswaDariGuru(nis, nisn) {
+      if (!nis) return;
+      switchTab('laporan');
+      document.getElementById('inputNis').value = nis;
+      document.getElementById('inputNisn').value = nisn || 'GURU_BYPASS';
+      fetchLaporanSiswa(nis, nisn || 'GURU_BYPASS', false);
     }
 
     function initFilterAnalisisButirGuru() {
