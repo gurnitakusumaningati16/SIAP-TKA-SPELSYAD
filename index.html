@@ -2430,9 +2430,27 @@
 
         <!-- SUB-TAB GURU 3: REKAP KEAKTIFAN CBT & TO PER KELAS -->
         <div id="guruPanelKelas" style="display:none;">
+          <!-- SAKLAR KONTROL DAILY STREAK OLEH GURU / ADMIN -->
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; padding:14px 16px; margin-bottom:16px; background:#F8FAFC; border:1.5px solid var(--border); border-radius:12px; flex-wrap:wrap;">
+            <div>
+              <div style="font-size:13.5px; font-weight:800; color:var(--text);">
+                🔥 Kontrol Daily Streak Siswa (Jadwal Aktif: Senin – Jumat)
+              </div>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+                Jika <strong>AKTIF</strong>, streak berjalan Senin–Jumat (Sabtu–Minggu otomatis jeda). Jika <strong>NONAKTIF</strong>, perhitungan streak seluruh siswa dibekukan sementara.
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span id="guruStreakStatusBadge" class="badge badge-success" style="font-size:12px; padding:5px 10px;">AKTIF</span>
+              <button type="button" id="btnToggleStreakGuru" class="btn btn-outline btn-sm" onclick="toggleStreakSettingGuru()">
+                Matikan Streak
+              </button>
+            </div>
+          </div>
+
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
             <p style="font-size:13px; color:var(--text-muted);">
-              Rekap sesi latihan, Daily Streak, skor tertinggi, serta rincian tanggal pengerjaan per siswa.
+              Rekap sesi latihan, Daily Streak, skor tertinggi, catatan pelanggaran pengawas, serta tombol pemulihan pelanggaran teknis.
             </p>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
               <select id="filterGuruKelasRekap" class="form-control" style="width:auto; min-width:150px; padding:8px 12px;" onchange="renderTabelRekapKelasGuru()">
@@ -2454,8 +2472,8 @@
                   <th>Total Sesi</th>
                   <th>Daily Streak</th>
                   <th>Skor Tertinggi</th>
-                  <th>Rata-Rata</th>
-                  <th>Riwayat &amp; Detail</th>
+                  <th>Pelanggaran</th>
+                  <th>Riwayat &amp; Pemulihan</th>
                 </tr>
               </thead>
               <tbody id="tbodyGuruRekapKelas">
@@ -2769,6 +2787,9 @@
     /* =====================================================================
        SISTEM GAMIFICATION: KALKULASI & RENDER BADGE LENCANA DIGITAL
        ===================================================================== */
+    /* =====================================================================
+       SISTEM GAMIFICATION: KALKULASI & RENDER BADGE LENCANA DIGITAL (STACKABLE)
+       ===================================================================== */
     function parseDurasiKeMenit(durasiStr) {
       const s = String(durasiStr || '').toLowerCase();
       let menit = 0;
@@ -2782,6 +2803,12 @@
       return menit;
     }
 
+    function parsePelanggaranAngka(pelVal) {
+      if (typeof pelVal === 'number') return pelVal;
+      const m = String(pelVal || '0').match(/(\d+)/);
+      return m ? parseInt(m[1], 10) : 0;
+    }
+
     function hitungKoleksiBadgeSiswa() {
       const rep = appState.lastStudentReport || {};
       const prog = appState.siswaProgress || {};
@@ -2791,68 +2818,108 @@
         ? prog.riwayat_cbt
         : (Array.isArray(repCbt.riwayat_cbt) ? repCbt.riwayat_cbt : []);
       const riwayatTo = Array.isArray(rep.riwayat_to) ? rep.riwayat_to : [];
-      const streak = Number(prog.streak || repCbt.streak || 0);
+      const streak = Number(prog.streak ?? repCbt.streak ?? 0);
       const rawSalah = prog.soal_salah || repCbt.soal_salah || [];
       const soalSalahArr = Array.isArray(rawSalah)
         ? rawSalah
         : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
 
-      // 1. Pejuang Konsisten (Streak >= 3 hari)
-      const isKonsisten = streak >= 3;
+      // Ambil hitungan badge dari server jika tersedia, atau hitung secara lokal dari riwayatCbt kronologis
+      const serverBadges = prog.badges || repCbt.badges || null;
+      let countKonsisten = 0;
+      let konsistenProg = streak % 5;
+      let countJujur = 0;
+      let cleanProg = 0;
+      let countTangkas = 0;
+      let tangkasProg = 0;
 
-      // 2. Jujur & Berintegritas (Pernah CBT dengan 0 pelanggaran)
-      const isJujur = riwayatCbt.some(r => {
-        const pel = String(r.pelanggaran ?? '0').trim().toLowerCase();
-        return pel === '0' || pel.startsWith('0 ') || pel === '-' || pel === '';
-      });
+      if (serverBadges) {
+        countKonsisten = Number(serverBadges.konsisten || 0);
+        konsistenProg = Number(serverBadges.konsisten_progress ?? (streak % 5));
+        countJujur = Number(serverBadges.jujur || 0);
+        cleanProg = Number(serverBadges.clean_progress || 0);
+        countTangkas = Number(serverBadges.tangkas || 0);
+        tangkasProg = Number(serverBadges.tangkas_progress || 0);
+      } else {
+        // Fallback kalkulasi lokal (riwayatCbt diurutkan terbaru -> balikkan ke kronologis)
+        const chrono = [...riwayatCbt].reverse();
+        let cleanStreak = 0;
+        let qualifiedTangkas = 0;
+        chrono.forEach(r => {
+          const pelCount = parsePelanggaranAngka(r.pelanggaran);
+          if (pelCount > 0) {
+            cleanStreak = 0;
+            countJujur = 0; // Cabut semua koleksi jika 1x kecurangan tercatat
+          } else {
+            cleanStreak += 1;
+            if (cleanStreak % 3 === 0) countJujur += 1;
+          }
+          const skor = Number(r.skor || 0);
+          const mnt = parseDurasiKeMenit(r.durasi);
+          if (skor >= 80 && mnt > 0 && mnt <= 10) {
+            qualifiedTangkas += 1;
+          }
+        });
+        countKonsisten = Math.floor(streak / 5);
+        cleanProg = cleanStreak % 3;
+        countTangkas = Math.floor(qualifiedTangkas / 3);
+        tangkasProg = qualifiedTangkas % 3;
+      }
 
       // 3. Penakluk Soal Sulit (Pernah latihan CBT & catatan soal salah bersih = 0)
       const isPenakluk = riwayatCbt.length > 0 && soalSalahArr.length === 0;
 
-      // 4. Bintang Peningkatan (Kenaikan rata-rata TO >= +10 poin dari tahap sebelumnya)
+      // 4. Bintang Peningkatan (Jumlah lonjakan TO >= +10 poin dari tahap sebelumnya)
+      let peningkatanCount = 0;
       let maxDeltaTo = 0;
       const validToScores = riwayatTo.map(r => r.rata_ananda).filter(v => v !== null && v !== undefined && !isNaN(Number(v))).map(Number);
       for (let i = 1; i < validToScores.length; i++) {
         const diff = validToScores[i] - validToScores[i - 1];
+        if (diff >= 10) peningkatanCount++;
         if (diff > maxDeltaTo) maxDeltaTo = diff;
       }
-      const isBintangPeningkatan = maxDeltaTo >= 10;
 
-      // 5. Master Kompetensi (Skor >= 85 pada CBT atau TO)
-      const maxCbt = riwayatCbt.reduce((acc, r) => Math.max(acc, Number(r.skor || 0)), 0);
-      const maxTo = validToScores.reduce((acc, v) => Math.max(acc, v), 0);
-      const isMaster = maxCbt >= 85 || maxTo >= 85;
-
-      // 6. Tangkas & Akurat (Skor CBT >= 80 dalam durasi <= 10 menit)
-      const isTangkas = riwayatCbt.some(r => {
-        const skor = Number(r.skor || 0);
-        const mnt = parseDurasiKeMenit(r.durasi);
-        return skor >= 80 && mnt > 0 && mnt <= 10;
-      });
+      // 5. Master Kompetensi (Jumlah sesi CBT/TO dengan skor >= 85)
+      const masterCbtCount = riwayatCbt.filter(r => Number(r.skor || 0) >= 85).length;
+      const masterToCount = validToScores.filter(v => v >= 85).length;
+      const totalMasterCount = masterCbtCount + masterToCount;
 
       return [
         {
           id: 'konsisten',
           icon: '🔥',
           nama: 'Pejuang Konsisten',
-          unlocked: isKonsisten,
-          syarat: isKonsisten
-            ? `Tercapai! Rekor konsistensi latihan harian Anda saat ini ${streak} hari.`
-            : `Kerjakan latihan CBT minimal 3 hari berturut-turut (saat ini: ${streak} hari).`
+          count: countKonsisten,
+          unlocked: countKonsisten > 0,
+          syarat: countKonsisten > 0
+            ? `Koleksi x${countKonsisten}! Aktif latihan penuh Senin–Jumat (${streak} hari kerja, progres berikutnya: ${konsistenProg}/5 hari).`
+            : `Aktif latihan CBT penuh Senin–Jumat (5 hari kerja berturut-turut). Progres saat ini: ${streak}/5 hari.`
         },
         {
           id: 'jujur',
           icon: '🛡️',
           nama: 'Jujur & Berintegritas',
-          unlocked: isJujur,
-          syarat: isJujur
-            ? 'Tercapai! Menyelesaikan sesi ujian mandiri dengan 0 pelanggaran pengawas.'
-            : 'Selesaikan minimal 1 paket latihan CBT tanpa keluar dari layar ujian (0 pelanggaran).'
+          count: countJujur,
+          unlocked: countJujur > 0,
+          syarat: countJujur > 0
+            ? `Koleksi x${countJujur}! Progres siklus berikutnya: ${cleanProg}/3 sesi bersih. (Dicabut jika 1x curang).`
+            : `Selesaikan 3 sesi CBT berturut-turut tanpa pelanggaran (progres: ${cleanProg}/3 sesi). Dicabut jika 1x terdeteksi curang.`
+        },
+        {
+          id: 'tangkas',
+          icon: '⚡',
+          nama: 'Tangkas & Akurat',
+          count: countTangkas,
+          unlocked: countTangkas > 0,
+          syarat: countTangkas > 0
+            ? `Koleksi x${countTangkas}! Progres siklus berikutnya: ${tangkasProg}/3 sesi memenuhi syarat.`
+            : `Selesaikan 3 sesi CBT/Micro Drill dengan skor ≥ 80 dalam waktu ≤ 10 menit (progres: ${tangkasProg}/3 sesi).`
         },
         {
           id: 'penakluk',
           icon: '🎯',
           nama: 'Penakluk Soal Sulit',
+          count: isPenakluk ? 1 : 0,
           unlocked: isPenakluk,
           syarat: isPenakluk
             ? 'Tercapai! Seluruh butir soal latihan telah dikuasai tanpa sisa soal salah.'
@@ -2862,39 +2929,33 @@
           id: 'peningkatan',
           icon: '🚀',
           nama: 'Bintang Peningkatan',
-          unlocked: isBintangPeningkatan,
-          syarat: isBintangPeningkatan
-            ? `Tercapai! Skor Try Out melonjak +${maxDeltaTo.toFixed(1)} poin dari tahap sebelumnya.`
+          count: peningkatanCount,
+          unlocked: peningkatanCount > 0,
+          syarat: peningkatanCount > 0
+            ? `Koleksi x${peningkatanCount}! Lonjakan tertinggi skor Try Out mencapai +${maxDeltaTo.toFixed(1)} poin.`
             : 'Raih kenaikan skor rata-rata Try Out minimal +10 poin dibandingkan Try Out sebelumnya.'
         },
         {
           id: 'master',
           icon: '🏆',
           nama: 'Master Kompetensi',
-          unlocked: isMaster,
-          syarat: isMaster
-            ? `Tercapai! Meraih capaian skor unggul (≥ 85) pada evaluasi TKA.`
+          count: totalMasterCount,
+          unlocked: totalMasterCount > 0,
+          syarat: totalMasterCount > 0
+            ? `Koleksi x${totalMasterCount}! Meraih capaian skor unggul (≥ 85) pada ${totalMasterCount} sesi evaluasi.`
             : 'Raih nilai minimal 85 pada paket latihan CBT maupun pelaksanaan Try Out resmi.'
-        },
-        {
-          id: 'tangkas',
-          icon: '⚡',
-          nama: 'Tangkas & Akurat',
-          unlocked: isTangkas,
-          syarat: isTangkas
-            ? 'Tercapai! Menyelesaikan paket latihan dengan skor ≥ 80 di bawah 10 menit.'
-            : 'Selesaikan sesi latihan CBT dengan skor minimal 80 dalam waktu maksimal 10 menit.'
         }
       ];
     }
 
     function renderStudentBadgesUI() {
       const badges = hitungKoleksiBadgeSiswa();
-      const unlockedCount = badges.filter(b => b.unlocked).length;
+      const totalKoleksi = badges.reduce((sum, b) => sum + Number(b.count || 0), 0);
+      const jenisDiraih = badges.filter(b => b.unlocked).length;
 
       const counterEl = document.getElementById('badgeAchievementCounter');
       if (counterEl) {
-        counterEl.textContent = `${unlockedCount} / ${badges.length} Lencana Diraih`;
+        counterEl.textContent = `${totalKoleksi} Total Lencana (${jenisDiraih}/${badges.length} Jenis)`;
       }
 
       const lobbyBadge = document.getElementById('cbtLobbyBadgeSummary');
@@ -2902,7 +2963,7 @@
       if (lobbyBadge) {
         if (isSiswa) {
           lobbyBadge.style.display = 'inline-flex';
-          lobbyBadge.textContent = `🏅 ${unlockedCount}/${badges.length} Lencana`;
+          lobbyBadge.textContent = `🏅 ${totalKoleksi} Lencana`;
         } else {
           lobbyBadge.style.display = 'none';
         }
@@ -2918,7 +2979,7 @@
             <div class="achievement-title">
               <span>${escapeHtml(b.nama)}</span>
               ${b.unlocked
-                ? '<span class="badge badge-success" style="font-size:10px; padding:2px 7px;">Diraih</span>'
+                ? `<span class="badge badge-success" style="font-size:10.5px; padding:2px 8px; font-weight:800;">Koleksi x${b.count}</span>`
                 : '<span class="badge badge-neutral" style="font-size:10px; padding:2px 7px;">Terkunci</span>'}
             </div>
             <div class="achievement-desc">${escapeHtml(b.syarat)}</div>
@@ -4001,50 +4062,68 @@
       exitFullscreenSafe();
     }
 
+    // Menghitung total kejadian keluar layar (kejadian ke-1 = toleransi teknis, ke-2 dst. = pelanggaran tercatat)
     function triggerExamViolation(reasonText) {
-      if (!isExamLockActive || !appState.cbtActivePaket || violationCooldown) return;
+      if (!isExamLockActive) return;
 
-      if (appState.cbtPenaltyUntil && Date.now() < appState.cbtPenaltyUntil) {
-        showViolationModal(reasonText, true);
+      const now = Date.now();
+      if (now - lastViolationTimestamp < 1800) return; // Debounce kejadian ganda dalam < 1.8 detik
+      lastViolationTimestamp = now;
+
+      appState.cbtRawWarnings = (appState.cbtRawWarnings || 0) + 1;
+
+      // KEJADIAN KE-1: TOLERANSI TEKNIS (BELUM dicatat sebagai pelanggaran)
+      if (appState.cbtRawWarnings === 1) {
+        saveCbtSessionState();
+        showViolationModal(reasonText, false, true);
         return;
       }
 
-      violationCooldown = true;
-      setTimeout(() => { violationCooldown = false; }, 1500);
-
+      // KEJADIAN KE-2 DST.: PELANGGARAN TERCATAT
       appState.cbtViolations = (appState.cbtViolations || 0) + 1;
       const isOverLimit = appState.cbtViolations > MAX_CBT_VIOLATIONS;
-
       if (isOverLimit) {
-        appState.cbtPenaltyUntil = Date.now() + PENALTY_DURATION_MS;
+        appState.cbtPenaltyUntil = Date.now() + (5 * 60 * 1000);
       }
 
       saveCbtSessionState();
-      showViolationModal(reasonText, isOverLimit);
+      showViolationModal(reasonText, isOverLimit, false);
     }
 
-    function showViolationModal(reasonText, isLocked) {
-      // Tutup modal konfirmasi / zoom jika sedang terbuka agar tidak menutupi peringatan pengawas
+    function showViolationModal(reasonText, isLocked, isFirstTechnicalTolerance) {
       const confirmModal = document.getElementById('cbtConfirmSubmitModal');
       if (confirmModal) confirmModal.classList.remove('open');
       const zoomModal = document.getElementById('cbtImageZoomModal');
       if (zoomModal) zoomModal.classList.remove('open');
+
       document.getElementById('cbtViolationReason').textContent = reasonText;
       const counterEl = document.getElementById('cbtViolationCounterText');
       const penaltyBox = document.getElementById('cbtPenaltyTimerBox');
       const btnResume = document.getElementById('btnResumeViolation');
 
-      if (isLocked) {
+      if (isFirstTechnicalTolerance) {
+        counterEl.className = 'alert alert-warning';
+        counterEl.style.fontWeight = '700';
         counterEl.textContent =
-          `Pelanggaran ke-${appState.cbtViolations} (melebihi batas toleransi ${MAX_CBT_VIOLATIONS} kali). Anda tidak dapat mengerjakan soal selama 5 menit!`;
+          '⚠️ Peringatan Ke-1 (Toleransi Teknis 1/1): Gangguan/perpindahan layar pertama ini dimaklumi sebagai toleransi teknis dan BELUM dicatat sebagai pelanggaran. Kejadian berikutnya akan tercatat ke sistem pengawas & menggugurkan lencana Jujur.';
+        penaltyBox.style.display = 'none';
+        btnResume.disabled = false;
+        btnResume.textContent = 'Saya Mengerti — Kembali ke Layar Penuh';
+      } else if (isLocked) {
+        counterEl.className = 'alert alert-danger';
+        counterEl.style.fontWeight = '700';
+        counterEl.textContent =
+          `🚨 Pelanggaran Tercatat ke-${appState.cbtViolations} (melebihi batas toleransi ${MAX_CBT_VIOLATIONS} kali). Soal dikunci selama 5 menit!`;
         penaltyBox.style.display = 'block';
         btnResume.disabled = true;
         btnResume.textContent = 'Terkunci Selama Masa Sanksi...';
         startPenaltyCountdown();
       } else {
-        const sisaToleransi = MAX_CBT_VIOLATIONS - appState.cbtViolations;
+        counterEl.className = 'alert alert-danger';
+        counterEl.style.fontWeight = '700';
+        const sisaToleransi = Math.max(0, MAX_CBT_VIOLATIONS - appState.cbtViolations);
         counterEl.textContent =
-          `Pelanggaran ke-${appState.cbtViolations} dari ${MAX_CBT_VIOLATIONS} batas toleransi (sisa toleransi: ${sisaToleransi} kali). Jika melebihi 3 kali, soal akan dikunci 5 menit setiap pelanggaran berikutnya.`;
+          `🚨 Pelanggaran Tercatat ke-${appState.cbtViolations} dari ${MAX_CBT_VIOLATIONS} batas toleransi (sisa sebelum kunci 5 menit: ${sisaToleransi} kali). Catatan ini dikirim ke pengawas guru.`;
         penaltyBox.style.display = 'none';
         btnResume.disabled = false;
         btnResume.textContent = 'Kembali ke Layar Penuh & Lanjutkan Ujian';
@@ -5990,7 +6069,86 @@
       muatDanRenderLigaRombel();
     }
 
+    function syncGuruStreakSwitchUI() {
+      const d = appState.guruMonitoringData || {};
+      const isEnabled = d.streak_enabled !== undefined ? Boolean(d.streak_enabled) : true;
+      const badgeEl = document.getElementById('guruStreakStatusBadge');
+      const btnEl = document.getElementById('btnToggleStreakGuru');
+      if (badgeEl) {
+        badgeEl.className = `badge ${isEnabled ? 'badge-success' : 'badge-neutral'}`;
+        badgeEl.textContent = isEnabled ? 'AKTIF (Senin–Jumat)' : 'NONAKTIF (Dibekukan)';
+      }
+      if (btnEl) {
+        btnEl.textContent = isEnabled ? 'Matikan Streak' : 'Nyalakan Streak';
+        btnEl.className = `btn ${isEnabled ? 'btn-outline' : 'btn-primary'} btn-sm`;
+      }
+    }
+
+    async function toggleStreakSettingGuru() {
+      const d = appState.guruMonitoringData || {};
+      const currentEnabled = d.streak_enabled !== undefined ? Boolean(d.streak_enabled) : true;
+      const nextEnabled = !currentEnabled;
+
+      const btnEl = document.getElementById('btnToggleStreakGuru');
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Menyimpan...';
+      }
+
+      try {
+        const params = new URLSearchParams({
+          action: 'toggle_streak',
+          enabled: String(nextEnabled)
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const json = await res.json();
+        if (json && json.status === 'ok') {
+          if (!appState.guruMonitoringData) appState.guruMonitoringData = {};
+          appState.guruMonitoringData.streak_enabled = json.streak_enabled;
+          syncGuruStreakSwitchUI();
+          loadMonitoringGuruData(true);
+        } else {
+          alert(json.message || 'Gagal mengubah status Daily Streak.');
+        }
+      } catch (e) {
+        alert('Terjadi kesalahan jaringan saat mengubah status Daily Streak.');
+      } finally {
+        if (btnEl) btnEl.disabled = false;
+        syncGuruStreakSwitchUI();
+      }
+    }
+
+    async function pulihkanPelanggaranSiswaGuru(nis, namaSiswa, idPaket = '', waktuSubmit = '') {
+      const targetInfo = idPaket
+        ? `sesi paket ${idPaket}`
+        : 'seluruh riwayat sesi CBT';
+      if (!confirm(`Pulihkan / hapus catatan pelanggaran untuk ${namaSiswa} (${targetInfo})?\n\nLencana "Jujur & Berintegritas" siswa akan otomatis dihitung ulang.`)) {
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          action: 'pulihkan_pelanggaran',
+          nis: nis,
+          id_paket: idPaket,
+          waktu_submit: waktuSubmit
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const json = await res.json();
+        if (json && json.status === 'ok') {
+          alert(json.message || 'Catatan pelanggaran siswa berhasil dipulihkan.');
+          closeGuruStudentHistory();
+          loadMonitoringGuruData(true);
+        } else {
+          alert(json.message || 'Gagal memulihkan catatan pelanggaran.');
+        }
+      } catch (e) {
+        alert('Gagal menghubungi server saat memulihkan pelanggaran.');
+      }
+    }
+
     function renderTabelRekapKelasGuru() {
+      syncGuruStreakSwitchUI();
       const d = appState.guruMonitoringData || {};
       const perKelas = d.rekap_per_kelas || {};
       const kelas = document.getElementById('filterGuruKelasRekap').value;
@@ -6002,23 +6160,37 @@
         return;
       }
 
-      tbody.innerHTML = list.map((st, idx) => `
-        <tr>
-          <td><strong>${escapeHtml(st.nama)}</strong><br><span style="font-size:11.5px; color:var(--text-soft);">NIS: ${escapeHtml(st.nis)}</span></td>
-          <td>${st.total_sesi} Sesi</td>
-          <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
-          <td><strong style="color:var(--primary);">${st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-'}</strong></td>
-          <td><strong>${st.rata_skor !== null ? st.rata_skor : '-'}</strong></td>
-          <td style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" onclick="bukaRiwayatSiswaGuru('${escapeHtml(kelas)}', ${idx})">
-              Ringkasan
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="bukaLaporanLengkapSiswaDariGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nisn || '')}')">
-              Laporan &amp; PDF
-            </button>
-          </td>
-        </tr>
-      `).join('');
+      tbody.innerHTML = list.map((st, idx) => {
+        const totalPel = Number(st.total_pelanggaran || 0);
+        const pelBadge = totalPel > 0
+          ? `<span class="badge badge-danger">${totalPel}x Tercatat</span>`
+          : `<span class="badge badge-success">0 (Bersih)</span>`;
+
+        const restoreBtn = totalPel > 0
+          ? `<button type="button" class="btn btn-sm" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B;" onclick="pulihkanPelanggaranSiswaGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nama)}')">
+               🔄 Pulihkan
+             </button>`
+          : '';
+
+        return `
+          <tr>
+            <td><strong>${escapeHtml(st.nama)}</strong><br><span style="font-size:11.5px; color:var(--text-soft);">NIS: ${escapeHtml(st.nis)}</span></td>
+            <td>${st.total_sesi} Sesi</td>
+            <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
+            <td><strong style="color:var(--primary);">${st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-'}</strong></td>
+            <td>${pelBadge}</td>
+            <td style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="bukaRiwayatSiswaGuru('${escapeHtml(kelas)}', ${idx})">
+                Ringkasan
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="bukaLaporanLengkapSiswaDariGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nisn || '')}')">
+                Laporan &amp; PDF
+              </button>
+              ${restoreBtn}
+            </td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function bukaRiwayatSiswaGuru(kelas, idx) {
@@ -6029,7 +6201,7 @@
 
       document.getElementById('guruStudentHistoryTitle').textContent = `Riwayat Belajar — ${st.nama} (${kelas})`;
 
-      const toRows = (st.riwayat_to || []).map(t => `
+      const toRows = (st.riwayat_to_detail || st.riwayat_to || []).map(t => `
         <tr>
           <td><strong>${escapeHtml(t.nama_to)}</strong></td>
           <td>${t.literasi !== null ? Number(t.literasi).toFixed(2) : '-'}</td>
@@ -6038,21 +6210,35 @@
         </tr>
       `).join('');
 
-      const cbtRows = (st.riwayat_cbt || []).map(c => `
-        <tr>
-          <td>${escapeHtml(c.tanggal)}</td>
-          <td><strong>${escapeHtml(c.judul_paket)}</strong></td>
-          <td><span class="badge badge-info">${escapeHtml(c.mapel)}</span></td>
-          <td><strong>${c.skor}</strong> (${c.benar}/${c.total_soal})</td>
-          <td><span class="badge ${c.skor >= 65 ? 'badge-success' : 'badge-warning'}">${escapeHtml(c.predikat)}</span></td>
-        </tr>
-      `).join('');
+      const cbtList = st.riwayat_cbt_detail || st.riwayat_cbt || [];
+      const cbtRows = cbtList.map(c => {
+        const pelCount = Number(c.pelanggaran_count || parsePelanggaranAngka(c.pelanggaran));
+        const pelCell = pelCount > 0
+          ? `<span class="badge badge-danger">${escapeHtml(c.pelanggaran || pelCount + ' kali')}</span>
+             <button type="button" class="btn btn-sm" style="margin-left:6px; padding:2px 8px; font-size:11px; background:#FEF3C7; color:#92400E; border:1px solid #F59E0B;" onclick="pulihkanPelanggaranSiswaGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nama)}', '${escapeHtml(c.id_paket || '')}', '${escapeHtml(c.waktu || '')}')">
+               Pulihkan
+             </button>`
+          : `<span class="badge badge-success">Bersih</span>`;
+
+        return `
+          <tr>
+            <td>${escapeHtml(c.waktu || c.tanggal)}</td>
+            <td><strong>${escapeHtml(c.judul_paket)}</strong></td>
+            <td><span class="badge badge-info">${escapeHtml(c.mapel)}</span></td>
+            <td><strong>${c.skor}</strong> (${c.benar}/${c.total_soal})</td>
+            <td>${pelCell}</td>
+          </tr>
+        `;
+      }).join('');
 
       document.getElementById('guruStudentHistoryBody').innerHTML = `
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
           <span class="streak-pill">🔥 Streak: ${st.streak || 0} Hari</span>
           <span class="badge badge-info">Total Latihan CBT: ${st.total_sesi} Sesi</span>
           <span class="badge badge-success">Skor Tertinggi CBT: ${st.skor_tertinggi ?? '-'}</span>
+          <span class="badge ${Number(st.total_pelanggaran || 0) > 0 ? 'badge-danger' : 'badge-success'}">
+            Pelanggaran Tercatat: ${st.total_pelanggaran || 0}x
+          </span>
         </div>
 
         <h4 style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:8px;">1. Riwayat Nilai Try Out Resmi</h4>
@@ -6067,11 +6253,11 @@
           </table>
         </div>
 
-        <h4 style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:8px;">2. Log Pengerjaan Harian CBT (Tanggal &amp; Paket)</h4>
+        <h4 style="font-size:14px; font-weight:800; color:var(--primary); margin-bottom:8px;">2. Log Pengerjaan Harian CBT &amp; Catatan Pengawas</h4>
         <div class="table-responsive">
           <table>
             <thead>
-              <tr><th>Tanggal</th><th>Paket Soal</th><th>Mapel</th><th>Skor</th><th>Status</th></tr>
+              <tr><th>Waktu Submit</th><th>Paket Soal</th><th>Mapel</th><th>Skor</th><th>Catatan Pengawas</th></tr>
             </thead>
             <tbody>
               ${cbtRows || '<tr><td colspan="5" style="text-align:center; color:var(--text-soft);">Siswa belum pernah mengerjakan paket CBT.</td></tr>'}
@@ -6082,7 +6268,7 @@
 
       document.getElementById('guruStudentHistoryModal').classList.add('open');
     }
-
+    
     function closeGuruStudentHistory() {
       document.getElementById('guruStudentHistoryModal').classList.remove('open');
     }
