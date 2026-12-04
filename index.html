@@ -3100,9 +3100,6 @@
       const activeBtn = document.querySelector('.nav-btn.active');
       const activeTab = activeBtn ? activeBtn.getAttribute('data-tab') : 'beranda';
       document.getElementById(`tab-${activeTab}`).classList.add('active');
-      const activeBtn = document.querySelector('.nav-btn.active');
-      const activeTab = activeBtn ? activeBtn.getAttribute('data-tab') : 'beranda';
-      document.getElementById(`tab-${activeTab}`).classList.add('active');
       muatDanRenderLigaRombel();
     }
 
@@ -5989,9 +5986,7 @@
       renderDaftarRequestGuru();
       renderTabelRekapKelasGuru();
       initFilterAnalisisButirGuru();
-      const activeBtn = document.querySelector('.nav-btn.active');
-      const activeTab = activeBtn ? activeBtn.getAttribute('data-tab') : 'beranda';
-      document.getElementById(`tab-${activeTab}`).classList.add('active');
+      initGuruQuickStudentPicker();
       muatDanRenderLigaRombel();
     }
 
