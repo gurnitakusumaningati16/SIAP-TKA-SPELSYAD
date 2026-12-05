@@ -4352,6 +4352,7 @@
     let pendingPaketIndex = null;
     let isExamLockActive = false;
     let violationCooldown = false;
+    let lastViolationTimestamp = 0;
     let penaltyInterval = null;
 
     function enterFullscreenSafe() {
@@ -4682,6 +4683,7 @@
         paket: appState.cbtActivePaket,
         currentIdx: appState.cbtCurrentIdx,
         answers: appState.cbtAnswers,
+        rawWarnings: appState.cbtRawWarnings || 0,
         violations: appState.cbtViolations || 0,
         penaltyUntil: appState.cbtPenaltyUntil || 0,
         startTimestamp: appState.cbtStartTimestamp,
@@ -4719,6 +4721,7 @@
         appState.cbtActivePaket = saved.paket;
         appState.cbtCurrentIdx = saved.currentIdx || 0;
         appState.cbtAnswers = saved.answers || {};
+        appState.cbtRawWarnings = saved.rawWarnings || 0;
         appState.cbtViolations = saved.violations || 0;
         appState.cbtPenaltyUntil = saved.penaltyUntil || 0;
         if (appState.cbtPenaltyUntil > Date.now()) {
@@ -5039,6 +5042,7 @@
       appState.cbtActivePaket = randomizedPaket;
       appState.cbtCurrentIdx = 0;
       appState.cbtAnswers = {};
+      appState.cbtRawWarnings = 0;
       appState.cbtViolations = 0;
       appState.cbtPenaltyUntil = 0;
       appState.cbtStartTimestamp = now;
