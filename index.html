@@ -1569,6 +1569,28 @@
       background: var(--success);
     }
 
+    /* TAMBAHAN: BINTANG LEVEL & SUMMARY QUEST MAP */
+    .quest-stars {
+      font-size: 14px;
+      letter-spacing: 2px;
+      margin-top: 4px;
+    }
+    .quest-summary-bar {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+    .num-btn.flagged {
+      background: #FEF3C7 !important;
+      border-color: #F59E0B !important;
+      color: #92400E !important;
+    }
+
     /* FOOTER */
     footer {
       background: #FFFFFF;
@@ -2929,6 +2951,7 @@
       cbtLastResultMeta: null,
       cbtCurrentIdx: 0,
       cbtAnswers: {},
+      cbtFlagged: {},,
       cbtViolations: 0,
       cbtPenaltyUntil: 0,
       cbtStartTimestamp: 0,
@@ -5384,6 +5407,7 @@
       appState.cbtActivePaket = randomizedPaket;
       appState.cbtCurrentIdx = 0;
       appState.cbtAnswers = resumedAnswers;
+      appState.cbtFlagged = {};
       appState.cbtRawWarnings = resumedViolations > 0 ? resumedViolations + 1 : 0;
       appState.cbtViolations = resumedViolations;
       appState.cbtPenaltyUntil = 0;
@@ -5453,7 +5477,8 @@
       document.getElementById('cbtNavNumbers').innerHTML = paket.soal.map((s, i) => {
         const isAns = isSoalTerjawab(i);
         const isCurr = i === idx;
-        return `<button class="num-btn ${isAns ? 'answered' : ''} ${isCurr ? 'current' : ''}" onclick="jumpSoal(${i})">${i + 1}</button>`;
+        const isFlag = Boolean(appState.cbtFlagged && appState.cbtFlagged[i]);
+        return `<button class="num-btn ${isAns ? 'answered' : ''} ${isFlag ? 'flagged' : ''} ${isCurr ? 'current' : ''}" onclick="jumpSoal(${i})">${i + 1}</button>`;
       }).join('');
 
       const badgeTipeMap = {
@@ -5557,6 +5582,15 @@
         <div style="font-size:15px; font-weight:600; color:var(--text);">${escapeHtml(soal.pertanyaan)}</div>
         ${inputHtml}
       `;
+       const isFlaggedNow = Boolean(appState.cbtFlagged && appState.cbtFlagged[idx]);
+      const flagBtnHtml = `
+        <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-sm ${isFlaggedNow ? 'btn-accent' : 'btn-outline'}" onclick="toggleRaguSoal(${idx})">
+            ${isFlaggedNow ? '🚩 Ditandai Ragu-Ragu (Klik untuk Hapus)' : '🏳️ Tandai Ragu-Ragu'}
+          </button>
+        </div>
+      `;
+      document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', flagBtnHtml);
 
       document.getElementById('btnPrevSoal').disabled = idx === 0;
       const btnNext = document.getElementById('btnNextSoal');
@@ -5608,6 +5642,13 @@
 
     function jumpSoal(idx) {
       appState.cbtCurrentIdx = idx;
+      saveCbtSessionState();
+      renderSoalCBT();
+    }
+
+    function toggleRaguSoal(idx) {
+      if (!appState.cbtFlagged) appState.cbtFlagged = {};
+      appState.cbtFlagged[idx] = !appState.cbtFlagged[idx];
       saveCbtSessionState();
       renderSoalCBT();
     }
@@ -6053,12 +6094,16 @@
     }
 
     function kembaliKeLobbyCBT() {
+      const lastJenis = String((appState.cbtLastResultData && appState.cbtLastResultData.paket && appState.cbtLastResultData.paket.jenis_paket) || '').toUpperCase();
       disableExamLock();
       clearCbtSessionState();
       checkSavedCbtHistoryBanner();
       renderStudentBadgesUI();
       document.getElementById('cbtResultWrapper').style.display = 'none';
       document.getElementById('cbtLobbyWrapper').style.display = 'block';
+      if (lastJenis === 'QUEST_MAP') {
+        switchCbtSubTab('quest');
+      }
     }
 
     /* =====================================================================
@@ -6306,6 +6351,14 @@
       renderQuestMapLevels();
     }
 
+    function getQuestStarsHtml(score) {
+      if (score === undefined || score === null || Number(score) < 65) return '';
+      const s = Number(score);
+      const count = s >= 90 ? 3 : (s >= 75 ? 2 : 1);
+      const stars = '⭐'.repeat(count) + '☆'.repeat(3 - count);
+      return `<div class="quest-stars" title="Perolehan ${count} dari 3 Bintang">${stars}</div>`;
+    }
+
     function renderQuestMapLevels() {
       const container = document.getElementById('questMapContainer');
       const countBadge = document.getElementById('countQuestLevelBadge');
@@ -6316,7 +6369,6 @@
       const terbaikMap = prog.paket_terbaik || {};
       const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
 
-      // Ambil semua paket bertipe QUEST_MAP
       const allQuestItems = (appState.cbtPaketList || [])
         .map((p, idx) => ({ p, idx }))
         .filter(({ p }) => {
@@ -6329,7 +6381,6 @@
 
       if (countBadge) countBadge.textContent = allQuestItems.length;
 
-      // Filter berdasarkan jalur Literasi / Numerasi
       const filteredItems = allQuestItems.filter(({ p }) => {
         if (activeQuestMapelFilter === 'ALL') return true;
         const m = String(p.mapel || '').toUpperCase();
@@ -6343,28 +6394,44 @@
         return;
       }
 
-      // Hitung status terkunci/terbuka secara berurutan per jalur mapel
+      // Hitung total level tuntas & perolehan bintang
+      let totalTuntas = 0;
+      let totalBintang = 0;
+      filteredItems.forEach(({ p }) => {
+        const sc = terbaikMap[p.id_paket];
+        if (sc !== undefined && Number(sc) >= 65) {
+          totalTuntas++;
+          totalBintang += Number(sc) >= 90 ? 3 : (Number(sc) >= 75 ? 2 : 1);
+        }
+      });
+
+      const summaryHtml = `
+        <div class="quest-summary-bar">
+          <span class="badge badge-success">🏁 Tuntas: ${totalTuntas} / ${filteredItems.length} Level</span>
+          <span class="badge badge-warning">⭐ Bintang Terkumpul: ${totalBintang} / ${filteredItems.length * 3}</span>
+        </div>
+      `;
+
       const jalurUnlockedState = { LIT: true, NUM: true, OTHER: true };
 
-      container.innerHTML = filteredItems.map(({ p, idx }, stepIdx) => {
+      const nodesHtml = filteredItems.map(({ p, idx }, stepIdx) => {
         const mUpper = String(p.mapel || '').toUpperCase();
         const jalurKey = mUpper.includes('LIT') ? 'LIT' : (mUpper.includes('NUM') ? 'NUM' : 'OTHER');
         const bestScore = terbaikMap[p.id_paket];
         const isPassed = bestScore !== undefined && Number(bestScore) >= 65;
         const isUnlocked = isGuruMode || jalurUnlockedState[jalurKey];
 
-        // Level berikutnya pada jalur yang sama hanya terbuka jika level ini sudah lulus (>= 65)
         jalurUnlockedState[jalurKey] = isPassed;
 
         const nodeClass = isPassed ? 'completed' : (isUnlocked ? 'unlocked' : 'locked');
-        const iconText = isPassed ? '★' : (isUnlocked ? (stepIdx + 1) : '🔒');
+        const iconText = isPassed ? '✓' : (isUnlocked ? (p.urutan_level || (stepIdx + 1)) : '🔒');
         const statusText = isPassed
-          ? `<span class="badge badge-success">✓ Tuntas • Skor Terbaik: ${bestScore}</span>`
+          ? `<span class="badge badge-success">Tuntas • Terbaik: ${bestScore}</span>`
           : (isUnlocked
               ? (bestScore !== undefined
-                  ? `<span class="badge badge-warning">Skor Terbaik: ${bestScore} (Target ≥ 65)</span>`
+                  ? `<span class="badge badge-warning">Terbaik: ${bestScore} (Target ≥ 65)</span>`
                   : `<span class="badge badge-info">Siap Dikerjakan</span>`)
-              : `<span class="badge badge-neutral">Terkunci • Selesaikan Level Sebelumnya</span>`);
+              : `<span class="badge badge-neutral">Terkunci</span>`);
 
         const connectorHtml = stepIdx > 0
           ? `<div class="quest-connector ${isUnlocked ? 'active' : ''}"></div>`
@@ -6382,6 +6449,7 @@
                 </div>
                 <div style="font-size:15.5px; font-weight:800; color:var(--text);">${escapeHtml(p.judul)}</div>
                 <div style="font-size:12.5px; color:var(--text-soft);">${p.jumlah_soal} Soal • ${p.durasi_menit} Menit • Acak Soal &amp; Opsi</div>
+                ${isPassed ? getQuestStarsHtml(bestScore) : ''}
               </div>
             </div>
             <div>
@@ -6394,6 +6462,8 @@
           </div>
         `;
       }).join('');
+
+      container.innerHTML = summaryHtml + nodesHtml;
     }
 
     function kumpulkanButirSoalSalahSiswa() {
