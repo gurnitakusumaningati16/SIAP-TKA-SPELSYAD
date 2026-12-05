@@ -6818,19 +6818,10 @@
       if (hud) hud.style.display = 'flex';
       updateQuestHudUI();
 
-      if (appState.cbtTimerInterval) clearInterval(appState.cbtTimerInterval);
-      updateCbtTimerDisplay();
-      appState.cbtTimerInterval = setInterval(() => {
-        const sisa = Math.max(0, Math.ceil((appState.cbtEndTimestamp - Date.now()) / 1000));
-        appState.cbtSecondsLeft = sisa;
-        updateCbtTimerDisplay();
-        if (sisa <= 0) {
-          clearInterval(appState.cbtTimerInterval);
-          selesaiUjianCBT(true);
-        }
-      }, 500);
-
-      renderCbtQuestion();
+      saveCbtSessionState();
+      enableExamLock();
+      startTimerCBT();
+      renderSoalCBT();
     }
 
     function updateQuestHudUI() {
@@ -6876,7 +6867,7 @@
       qs.hintUsed[idx] = true;
       qs.points = Math.max(0, qs.points - 5);
       updateQuestHudUI();
-      renderCbtQuestion();
+      renderSoalCBT();
     }
 
     function cekJawabanQuestInstant(idx) {
@@ -6919,7 +6910,7 @@
       }
 
       updateQuestHudUI();
-      renderCbtQuestion();
+      renderrenderSoalCBT();
 
       // Cek jika nyawa habis (0)
       if (qs.lives <= 0) {
