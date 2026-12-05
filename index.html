@@ -3433,6 +3433,7 @@
         ]).then(() => {
           renderStudentBadgesUI();
         });
+        setTimeout(() => { cekDanResumeSesiCbtDariServer(); }, 400);
       } else {
         label.textContent = 'Mode Guru / Kurikulum';
         if (navGuru) navGuru.style.display = 'inline-flex';
@@ -4355,6 +4356,33 @@
     let lastViolationTimestamp = 0;
     let penaltyInterval = null;
 
+    const CBT_DEVICE_TOKEN_KEY = 'tka_cbt_device_token_v1';
+    let cbtHeartbeatInterval = null;
+
+    function getOrCreateCbtDeviceToken() {
+      try {
+        let token = localStorage.getItem(CBT_DEVICE_TOKEN_KEY);
+        if (!token) {
+          token = 'DEV-' + Date.now() + '-' + Math.random().toString(36).substring(2, 11);
+          localStorage.setItem(CBT_DEVICE_TOKEN_KEY, token);
+        }
+        return token;
+      } catch (e) {
+        return 'DEV-SESSION-' + Date.now();
+      }
+    }
+
+    function getActiveSiswaIdentityForCbt() {
+      const portalSiswa = (appState.portalUser && appState.portalUser.siswa) || {};
+      const cbtSiswa = appState.cbtStudent || {};
+      return {
+        nis: String(cbtSiswa.nis || portalSiswa.nis || '').trim(),
+        nisn: String(portalSiswa.nisn || '').trim(),
+        nama: String(cbtSiswa.nama || portalSiswa.nama || 'Siswa').trim(),
+        rombel: String(portalSiswa.rombel || '-').trim()
+      };
+    }
+
     function enterFullscreenSafe() {
       const el = document.documentElement;
       if (el.requestFullscreen) {
@@ -4701,6 +4729,141 @@
       } catch (e) {}
     }
 
+    function startCbtServerHeartbeat() {
+      stopCbtServerHeartbeat();
+      const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
+      if (isGuruMode) return;
+
+      cbtHeartbeatInterval = setInterval(() => {
+        syncCbtProgressToServer('ACTIVE');
+      }, 20000); // Sinkron setiap 20 detik
+    }
+
+    function stopCbtServerHeartbeat() {
+      if (cbtHeartbeatInterval) {
+        clearInterval(cbtHeartbeatInterval);
+        cbtHeartbeatInterval = null;
+      }
+    }
+
+    async function syncCbtProgressToServer(statusSesi = 'ACTIVE') {
+      const paket = appState.cbtActivePaket;
+      if (!paket) return;
+      const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
+      if (isGuruMode) return;
+
+      const ident = getActiveSiswaIdentityForCbt();
+      if (!ident.nis && !ident.nisn) return;
+
+      try {
+        const params = new URLSearchParams({
+          action: 'sync_sesi_cbt',
+          periode: appState.periode || '2026-27',
+          nis: ident.nis,
+          nisn: ident.nisn,
+          device_token: getOrCreateCbtDeviceToken(),
+          sisa_detik: String(Math.max(0, appState.cbtSecondsLeft || 0)),
+          jawaban_json: JSON.stringify(appState.cbtAnswers || {}),
+          violations: String(appState.cbtViolations || 0),
+          status_sesi: statusSesi
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+
+        // Jika sesi diambil alih atau direset oleh guru saat sedang berjalan
+        if (data && data.status === 'locked_other_device' && statusSesi === 'ACTIVE') {
+          stopCbtServerHeartbeat();
+          if (appState.cbtTimerInterval) clearInterval(appState.cbtTimerInterval);
+          clearCbtSessionState();
+          disableExamLock();
+          alert('⛔ SESI CBT DIHENTIKAN\n\n' + (data.message || 'Akun Anda terdeteksi aktif di perangkat lain atau sesi telah direset oleh Guru.'));
+          kembaliKeLobbyCBT();
+        }
+      } catch (e) {}
+    }
+
+    async function cekDanResumeSesiCbtDariServer() {
+      const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
+      if (isGuruMode || appState.cbtActivePaket) return;
+
+      const ident = getActiveSiswaIdentityForCbt();
+      if (!ident.nis && !ident.nisn) return;
+
+      try {
+        const params = new URLSearchParams({
+          action: 'cek_sesi_cbt',
+          periode: appState.periode || '2026-27',
+          nis: ident.nis,
+          nisn: ident.nisn,
+          device_token: getOrCreateCbtDeviceToken()
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const data = await res.json();
+
+        if (!data || data.status !== 'ok' || !data.has_active_session || !data.sesi) return;
+
+        // Jika aktif di perangkat berbeda -> beri peringatan & kunci akses mulai paket baru
+        if (!data.is_same_device) {
+          alert(
+            '⚠️ PERINGATAN MULTI-LOGIN TERDETEKSI\n\n' +
+            `Akun Anda (${ident.nama}) masih memiliki sesi CBT aktif (${data.sesi.id_paket}) di perangkat atau browser lain.\n\n` +
+            'Gunakan perangkat awal untuk melanjutkan, atau hubungi Guru jika perangkat awal mengalami kendala teknis.'
+          );
+          return;
+        }
+
+        // Jika perangkat sama & browser sempat tertutup -> pulihkan otomatis!
+        const sisaDetik = Number(data.sesi.sisa_detik || 0);
+        if (sisaDetik <= 0) return;
+
+        if (!appState.cbtPaketList || !appState.cbtPaketList.length) {
+          await loadPaketLatihan();
+        }
+
+        const basePaket = (appState.cbtPaketList || []).find(
+          p => String(p.id_paket).trim() === String(data.sesi.id_paket).trim()
+        );
+        if (!basePaket || !Array.isArray(basePaket.soal)) return;
+
+        let parsedAns = {};
+        try { parsedAns = JSON.parse(data.sesi.jawaban_json || '{}'); } catch (err) {}
+
+        const now = Date.now();
+        appState.cbtStudent = { nama: ident.nama, nis: ident.nis };
+        appState.cbtActivePaket = {
+          ...basePaket,
+          soal: basePaket.soal.map((s, idx) => ({
+            ...s,
+            source_paket_id: s.source_paket_id || basePaket.id_paket,
+            no_soal_asli: s.no || s.no_soal_asli || (idx + 1)
+          }))
+        };
+        appState.cbtCurrentIdx = 0;
+        appState.cbtAnswers = parsedAns;
+        appState.cbtViolations = Number(data.sesi.violations || 0);
+        appState.cbtRawWarnings = appState.cbtViolations > 0 ? appState.cbtViolations + 1 : 0;
+        appState.cbtPenaltyUntil = 0;
+        appState.cbtStartTimestamp = now;
+        appState.cbtEndTimestamp = now + (sisaDetik * 1000);
+        appState.cbtSecondsLeft = sisaDetik;
+
+        saveCbtSessionState();
+        startCbtServerHeartbeat();
+
+        switchTab('latihan');
+        document.getElementById('cbtLoader').style.display = 'none';
+        document.getElementById('cbtLobbyWrapper').style.display = 'none';
+        document.getElementById('cbtResultWrapper').style.display = 'none';
+        document.getElementById('cbtExamWrapper').style.display = 'block';
+        document.getElementById('cbtExamTitle').textContent =
+          `${basePaket.judul} (${basePaket.mapel}) — Peserta: ${ident.nama} (${ident.nis}) [Sesi Dilanjutkan]`;
+
+        enableExamLock();
+        startTimerCBT();
+        renderSoalCBT();
+      } catch (e) {}
+    }
+
     function restoreCbtSessionIfActive() {
       try {
         const raw = localStorage.getItem(CBT_SESSION_STORAGE_KEY);
@@ -5015,7 +5178,7 @@
       };
     }
 
-    function konfirmasiMulaiCBT(e) {
+    async function konfirmasiMulaiCBT(e) {
       e.preventDefault();
       if (pendingPaketIndex === null) return;
 
@@ -5024,7 +5187,9 @@
       if (!nama || !nis) return;
 
       const basePaket = appState.cbtPaketList[pendingPaketIndex];
-      closeCbtStartModal();
+      const submitBtn = e.target.querySelector('button[type="submit"]');
+      const origBtnText = submitBtn ? submitBtn.textContent : '';
+      const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
 
       const randomizedPaket = {
         ...basePaket,
@@ -5037,19 +5202,76 @@
 
       const durasiDetik = (Number(basePaket.durasi_menit) || 30) * 60;
       const now = Date.now();
+      let resumedAnswers = {};
+      let resumedViolations = 0;
+      let effectiveEndTimestamp = now + (durasiDetik * 1000);
+      let effectiveSecondsLeft = durasiDetik;
+
+      // Kunci perangkat di server (kecuali mode pratinjau guru)
+      if (!isGuruMode) {
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Memverifikasi Kunci Perangkat...';
+        }
+        try {
+          const portalSiswa = (appState.portalUser && appState.portalUser.siswa) || {};
+          const params = new URLSearchParams({
+            action: 'mulai_sesi_cbt',
+            periode: appState.periode || '2026-27',
+            nis: nis,
+            nisn: String(portalSiswa.nisn || '').trim(),
+            nama: nama,
+            rombel: String(portalSiswa.rombel || '-').trim(),
+            id_paket: String(basePaket.id_paket || '-'),
+            device_token: getOrCreateCbtDeviceToken(),
+            sisa_detik: String(durasiDetik)
+          });
+          const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+          const data = await res.json();
+
+          if (data.status === 'locked_other_device') {
+            alert('⛔ AKSES DITOLAK (MULTI-LOGIN TERDETEKSI)\n\n' + (data.message || 'Akun Anda sedang mengerjakan CBT di perangkat/browser lain!'));
+            if (submitBtn) {
+              submitBtn.disabled = false;
+              submitBtn.textContent = origBtnText;
+            }
+            return;
+          }
+
+          if (data.status === 'ok' && data.resumed && data.sesi) {
+            const sisaServer = Number(data.sesi.sisa_detik || 0);
+            if (sisaServer > 0) {
+              effectiveSecondsLeft = sisaServer;
+              effectiveEndTimestamp = now + (sisaServer * 1000);
+            }
+            try { resumedAnswers = JSON.parse(data.sesi.jawaban_json || '{}'); } catch (err) {}
+            resumedViolations = Number(data.sesi.violations || 0);
+          }
+        } catch (err) {
+          console.warn('Gagal menghubungi server lock CBT, melanjutkan mode lokal:', err);
+        } finally {
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origBtnText;
+          }
+        }
+      }
+
+      closeCbtStartModal();
 
       appState.cbtStudent = { nama, nis };
       appState.cbtActivePaket = randomizedPaket;
       appState.cbtCurrentIdx = 0;
-      appState.cbtAnswers = {};
-      appState.cbtRawWarnings = 0;
-      appState.cbtViolations = 0;
+      appState.cbtAnswers = resumedAnswers;
+      appState.cbtRawWarnings = resumedViolations > 0 ? resumedViolations + 1 : 0;
+      appState.cbtViolations = resumedViolations;
       appState.cbtPenaltyUntil = 0;
       appState.cbtStartTimestamp = now;
-      appState.cbtEndTimestamp = now + (durasiDetik * 1000);
-      appState.cbtSecondsLeft = durasiDetik;
+      appState.cbtEndTimestamp = effectiveEndTimestamp;
+      appState.cbtSecondsLeft = effectiveSecondsLeft;
 
       saveCbtSessionState();
+      startCbtServerHeartbeat();
 
       document.getElementById('cbtLoader').style.display = 'none';
       document.getElementById('cbtLobbyWrapper').style.display = 'none';
@@ -5464,7 +5686,7 @@
       const durasiDetikAktual = Math.max(1, Math.round((Date.now() - (appState.cbtStartTimestamp || Date.now())) / 1000));
       const durasiTeks = formatDurasiDetik(durasiDetikAktual);
       const jumlahPelanggaran = `${appState.cbtViolations || 0} kali`;
-
+      stopCbtServerHeartbeat();
       clearCbtSessionState();
       disableExamLock();
 
@@ -6523,11 +6745,34 @@
               <button type="button" class="btn btn-primary btn-sm" onclick="bukaLaporanLengkapSiswaDariGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nisn || '')}')">
                 Laporan &amp; PDF
               </button>
+              <button type="button" class="btn btn-outline btn-sm" style="border-color:#0284C7; color:#0284C7;" onclick="resetSesiCbtSiswaGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nisn || '')}', '${escapeHtml(st.nama)}')" title="Buka kunci sesi CBT jika siswa terjebak multi-login">
+                🔓 Reset Sesi
+              </button>
               ${restoreBtn}
             </td>
           </tr>
         `;
       }).join('');
+    }
+     
+     async function resetSesiCbtSiswaGuru(nis, nisn, namaSiswa) {
+      if (!confirm(`Buka kunci / reset sesi CBT yang sedang aktif untuk ${namaSiswa}?\n\nGunakan fitur ini jika perangkat pertama siswa rusak/mati sehingga siswa perlu pindah ke perangkat lain.`)) {
+        return;
+      }
+
+      try {
+        const params = new URLSearchParams({
+          action: 'reset_sesi_cbt_guru',
+          periode: appState.periode || '2026-27',
+          nis: nis || '',
+          nisn: nisn || ''
+        });
+        const res = await fetch(`${API_URL}?${params.toString()}`, { method: 'GET', redirect: 'follow' });
+        const json = await res.json();
+        alert(json.message || 'Status sesi CBT siswa telah diperbarui.');
+      } catch (e) {
+        alert('Gagal menghubungi server saat mereset sesi CBT siswa.');
+      }
     }
 
     function bukaRiwayatSiswaGuru(kelas, idx) {
@@ -6882,7 +7127,7 @@
       }
       return false;
     }
-    
+
    /* =====================================================================
        FITUR DUEL 1V1 ASYNCHRONOUS (MICRO DRILL & PAKET CBT)
        ===================================================================== */
