@@ -1506,6 +1506,86 @@
         border: 1px solid #CBD5E1;
       }
     }
+    
+    /* ================= ADAPTIVE QUEST MAP STYLES ================= */
+.qm-wrap { max-width: 1120px; margin: 0 auto; padding: 16px 0 48px; }
+.qm-hero {
+  background: linear-gradient(135deg, #064e3b 0%, #0f766e 60%, #115e59 100%);
+  color: #fff; border-radius: 22px; padding: 24px 28px; margin-bottom: 20px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  box-shadow: 0 14px 32px rgba(6, 78, 59, 0.22);
+}
+.qm-stats-bar { display: flex; gap: 12px; flex-wrap: wrap; }
+.qm-stat-chip {
+  background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.22);
+  padding: 8px 14px; border-radius: 14px; text-align: center; min-width: 92px;
+}
+.qm-stat-chip small { display: block; font-size: 10px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.05em; }
+.qm-stat-chip strong { font-size: 17px; font-weight: 800; color: #fef08a; }
+
+.qm-series-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.qm-series-btn {
+  padding: 10px 16px; border-radius: 14px; border: 2px solid #cbd5e1;
+  background: #fff; font-weight: 700; font-size: 13px; cursor: pointer; transition: all 0.2s;
+}
+.qm-series-btn.active { border-color: #064e3b; background: #ecfdf5; color: #064e3b; box-shadow: 0 4px 12px rgba(6,78,59,0.12); }
+
+.qm-zone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.qm-zone-card {
+  background: #fff; border-radius: 20px; padding: 20px; border: 2px solid #e2e8f0;
+  position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.qm-zone-card:hover:not(.locked) { transform: translateY(-4px); box-shadow: 0 14px 28px rgba(15, 23, 42, 0.1); }
+.qm-zone-card.locked { background: #f8fafc; opacity: 0.78; border-style: dashed; }
+.qm-zone-card.boss { border-color: #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 100%); }
+.qm-zone-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; }
+.qm-zone-card.boss .qm-zone-badge { background: #fef3c7; color: #92400e; }
+.qm-stars { font-size: 20px; letter-spacing: 3px; }
+.qm-meta-row { display: flex; justify-content: space-between; font-size: 12px; color: #475569; background: #f1f5f9; padding: 8px 12px; border-radius: 10px; font-weight: 600; }
+
+/* Arena Pengerjaan Quest */
+.qm-arena { background: #fff; border-radius: 22px; padding: 22px 26px; border: 2px solid #064e3b; box-shadow: 0 18px 40px rgba(0,0,0,0.12); margin-bottom: 24px; }
+.qm-hud {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 14px; border-bottom: 2px solid #f1f5f9; margin-bottom: 18px;
+}
+.qm-hud-pill { padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 800; background: #f1f5f9; color: #0f172a; }
+.qm-hud-pill.timer { background: #fef2f2; color: #dc2626; }
+.qm-hud-pill.combo.onfire { background: linear-gradient(90deg, #f97316, #ef4444); color: #fff; animation: pulseFire 0.8s infinite alternate; }
+@keyframes pulseFire { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+.qm-cooldown-bar {
+  background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+  padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700;
+  margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between;
+}
+.qm-stimulus {
+  background: #f8fafc; border-left: 4px solid #0f766e; padding: 14px 16px;
+  border-radius: 12px; font-size: 14px; line-height: 1.65; margin-bottom: 14px; white-space: pre-line;
+}
+.qm-hint-box {
+  background: #eff6ff; border: 1.5px dashed #3b82f6; color: #1e3a8a;
+  padding: 12px 16px; border-radius: 12px; font-size: 13.5px; margin-bottom: 14px;
+}
+.qm-opt-btn {
+  width: 100%; text-align: left; padding: 12px 16px; border-radius: 13px;
+  border: 2px solid #e2e8f0; background: #fff; font-size: 14px; font-weight: 600;
+  margin-bottom: 10px; cursor: pointer; display: flex; align-items: flex-start; gap: 10px; transition: all 0.15s;
+}
+.qm-opt-btn:hover:not(:disabled) { border-color: #0f766e; background: #f0fdfa; }
+.qm-opt-btn.selected { border-color: #064e3b; background: #ecfdf5; }
+.qm-opt-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.qm-feedback-box { padding: 16px 18px; border-radius: 14px; margin-top: 14px; font-size: 13.5px; line-height: 1.6; }
+.qm-feedback-box.ok { background: #dcfce7; border: 1.5px solid #16a34a; color: #14532d; }
+.qm-feedback-box.err { background: #fef2f2; border: 1.5px solid #dc2626; color: #7f1d1d; }
+
+/* Klasemen Ganda */
+.qm-lb-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; }
+.qm-lb-card { background: #fff; border-radius: 18px; padding: 20px; border: 1px solid #e2e8f0; }
+.qm-lb-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+
   </style>
 </head>
 <body>
@@ -1629,6 +1709,9 @@
       </button>
       <button id="navBtnGuru" class="nav-btn" data-tab="guru" style="display:none;" onclick="switchTab('guru')">
         Monitoring &amp; Pendampingan <span class="nav-pill" style="background:#D1FAE5; color:#065F46;">Guru</span>
+      </button>
+      <button type="button" class="nav-btn" id="navBtnQuest" onclick="switchTab('quest')">
+      🗺️ Quest Map
       </button>
     </div>
   </nav>
@@ -7424,6 +7507,868 @@
         `;
       }).join('');
     }
+     
+     <!-- ================= TAB ADAPTIVE QUEST MAP ================= -->
+<div id="tab-quest" class="tab-content" style="display:none;">
+  <div class="qm-wrap">
+    <!-- Header & Saldo Poin / XP Siswa -->
+    <div class="qm-hero">
+      <div>
+        <span style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;">ADAPTIVE QUEST MAP</span>
+        <h2 style="font-size:22px;font-weight:800;margin-top:6px;">Petualangan Numerasi &amp; Literasi TKA</h2>
+        <p style="font-size:13px;opacity:0.9;margin-top:3px;">Taklukkan 4 Zona Kesulitan, kumpulkan bintang, dan gunakan poin untuk Hint &amp; Remedi!</p>
+      </div>
+      <div class="qm-stats-bar">
+        <div class="qm-stat-chip"><small>Saldo Poin</small><strong id="qmUserPoints">0</strong></div>
+        <div class="qm-stat-chip"><small>Total XP</small><strong id="qmUserXp">0 XP</strong></div>
+        <div class="qm-stat-chip"><small>Bintang Seri Ini</small><strong id="qmUserStars">0 / 12 ⭐</strong></div>
+      </div>
+    </div>
+
+    <!-- Pilihan Multi-Versi / Edisi Quest -->
+    <div id="qmSeriesTabs" class="qm-series-tabs"></div>
+
+    <!-- Peta 4 Zona Level -->
+    <div id="qmMapContainer">
+      <div id="qmZoneGrid" class="qm-zone-grid"></div>
+      <div id="qmBossCertBanner" style="display:none;background:linear-gradient(90deg,#fef3c7,#fde68a);border:2px solid #f59e0b;border-radius:18px;padding:18px 22px;margin-bottom:22px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <strong style="font-size:16px;color:#92400e;">🏆 Selamat! Anda Telah Menaklukkan Boss Stage Level 4!</strong>
+          <div style="font-size:13px;color:#78350f;">Unduh Kartu Apresiasi Digital resmi untuk dibagikan kepada orang tua.</div>
+        </div>
+        <button type="button" onclick="generateQuestCertificate()" style="background:#064e3b;color:#fff;border:none;padding:11px 18px;border-radius:12px;font-weight:800;cursor:pointer;">🎖️ Buat Kartu Apresiasi</button>
+      </div>
+    </div>
+
+    <!-- Arena Pengerjaan Soal (Muncul saat level dimulai) -->
+    <div id="qmArena" class="qm-arena" style="display:none;">
+      <div class="qm-hud">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="qm-hud-pill" id="qmHudZone">Level 1</span>
+          <span class="qm-hud-pill" id="qmHudProgress">Soal 1 / 4</span>
+          <span class="qm-hud-pill" id="qmHudLives">❤️❤️❤️</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <span class="qm-hud-pill combo" id="qmHudCombo">🔥 Kombo: 0</span>
+          <span class="qm-hud-pill" id="qmHudPts">Poin Sesi: 0</span>
+          <span class="qm-hud-pill timer" id="qmHudTimer">⏱️ 03:00</span>
+          <button type="button" onclick="abortQuestSession()" style="background:#e2e8f0;border:none;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">✕ Keluar</button>
+        </div>
+      </div>
+
+      <!-- Bar Jeda Baca 5 Detik -->
+      <div id="qmCooldownBar" class="qm-cooldown-bar" style="display:none;">
+        <span>📖 Cermati bacaan &amp; stimulus terlebih dahulu sebelum memilih jawaban...</span>
+        <span id="qmCooldownSec" style="font-size:15px;">5 dtk</span>
+      </div>
+
+      <!-- Stimulus & Gambar -->
+      <div id="qmStimulusBox" class="qm-stimulus" style="display:none;"></div>
+      <div id="qmImageBox" style="text-align:center;margin-bottom:14px;display:none;"></div>
+
+      <!-- Pertanyaan & Tombol Hint Berbayar Poin -->
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+        <div id="qmQuestionText" style="font-size:15.5px;font-weight:700;line-height:1.55;flex:1;white-space:pre-line;"></div>
+        <button type="button" id="qmBtnBuyHint" onclick="unlockQuestionHint(10)" style="background:#eff6ff;border:1.5px solid #3b82f6;color:#1d4ed8;padding:8px 13px;border-radius:11px;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;">
+          💡 Buka Hint (-10 Poin)
+        </button>
+      </div>
+
+      <!-- Kotak Hint (Tersembunyi sampai dibuka dgn poin / remedi) -->
+      <div id="qmHintBox" class="qm-hint-box" style="display:none;"></div>
+
+      <!-- Pilihan Jawaban -->
+      <div id="qmOptionsWrap"></div>
+      <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;">
+        <button type="button" id="qmBtnSubmitAns" onclick="submitQuestAnswer()" style="background:#064e3b;color:#fff;border:none;padding:12px 22px;border-radius:12px;font-weight:800;font-size:14px;cursor:pointer;">
+          Kunci Jawaban ✓
+        </button>
+      </div>
+
+      <!-- Umpan Balik Seketika & Opsi Remedi Menggunakan Poin -->
+      <div id="qmFeedbackWrap" style="display:none;"></div>
+    </div>
+
+    <!-- Klasemen Ganda -->
+    <div class="qm-lb-grid">
+      <div class="qm-lb-card">
+        <h3 style="font-size:16px;font-weight:800;color:#064e3b;margin-bottom:4px;">🔥 Papan Ketekunan (Total XP)</h3>
+        <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Apresiasi siswa paling rajin berlatih &amp; mengumpulkan XP.</p>
+        <div id="qmLbKetekunan">Memuat klasemen...</div>
+      </div>
+      <div class="qm-lb-card">
+        <h3 style="font-size:16px;font-weight:800;color:#b45309;margin-bottom:4px;">👑 Papan Kehormatan (Hall of Fame Boss Stage)</h3>
+        <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Siswa penakluk Zona Paripurna Level 4 (Sudden Death).</p>
+        <div id="qmLbKehormatan">Memuat klasemen...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+
+/* ==========================================================================
+   FRONTEND ENGINE: ADAPTIVE QUEST MAP + REMEDIASI HINT BERBASIS POIN
+   ========================================================================== */
+const QUEST_ZONES_META = {
+  1: { name: 'Zona Fondasi', tag: 'LEVEL 1 · MUDAH', count: 4, minutes: 3, lives: 3, ptsPerItem: 10, xpClear: 40, desc: 'Informasi tersurat & hitungan dasar (Quick Win).' },
+  2: { name: 'Zona Aplikasi', tag: 'LEVEL 2 · SEDANG', count: 5, minutes: 5, lives: 3, ptsPerItem: 20, xpClear: 60, desc: 'Simpulan teks & soal cerita kontekstual 2 langkah.' },
+  3: { name: 'Zona Penalaran', tag: 'LEVEL 3 · HOTS', count: 6, minutes: 8, lives: 3, ptsPerItem: 35, xpClear: 90, desc: 'Evaluasi multi-teks, PG Kompleks, & Benar/Salah.' },
+  4: { name: 'Zona Paripurna', tag: 'LEVEL 4 · BOSS STAGE', count: 5, minutes: 10, lives: 1, ptsPerItem: 50, xpClear: 150, desc: 'Sudden Death (1 Nyawa). Syarat buka: min. 7/9 ⭐ Level 1–3.' }
+};
+
+let QM_STATE = {
+  quests: [],
+  userProgress: {},
+  leaderboards: { ketekunan: [], kehormatan: [] },
+  selectedQuestId: null,
+  session: null
+};
+
+// Panggil fungsi ini saat tab 'quest' dibuka di switchTab('quest')
+function initQuestMapTab() {
+  const user = (window.appState && appState.portalUser) || {};
+  const nis = user.nis || 'GURU-PREVIEW';
+  const url = `${GAS_WEB_APP_URL}?action=getQuestMapData&nis=${encodeURIComponent(nis)}`;
+
+  fetch(url)
+    .then(r => r.json())
+    .then(res => {
+      const data = res.data || res;
+      QM_STATE.quests = data.quests || [];
+      QM_STATE.userProgress = data.userProgress || {};
+      QM_STATE.leaderboards = data.leaderboards || { ketekunan: [], kehormatan: [] };
+      if (!QM_STATE.selectedQuestId && QM_STATE.quests.length) {
+        QM_STATE.selectedQuestId = QM_STATE.quests[0].idPaket;
+      }
+      renderQuestSeriesTabs();
+      renderQuestMapZones();
+      renderQuestLeaderboards();
+    })
+    .catch(err => console.error('Gagal memuat Quest Map:', err));
+}
+
+function getSelectedQuest_() {
+  return QM_STATE.quests.find(q => q.idPaket === QM_STATE.selectedQuestId) || QM_STATE.quests[0] || null;
+}
+
+function getQuestProgress_(idPaket) {
+  return QM_STATE.userProgress[idPaket] || {
+    stars: { 1: 0, 2: 0, 3: 0, 4: 0 },
+    totalStars: 0,
+    totalPoints: 0,
+    totalXp: 0,
+    bossCleared: false
+  };
+}
+
+function renderQuestSeriesTabs() {
+  const wrap = document.getElementById('qmSeriesTabs');
+  if (!QM_STATE.quests.length) {
+    wrap.innerHTML = '<div style="padding:12px;color:#64748b;">Belum ada paket Quest Map aktif di database.</div>';
+    return;
+  }
+  wrap.innerHTML = QM_STATE.quests.map(q => `
+    <button type="button" class="qm-series-btn ${q.idPaket === QM_STATE.selectedQuestId ? 'active' : ''}"
+      onclick="selectQuestSeries('${q.idPaket}')">
+      ${q.mapel === 'LITERASI' ? '📚' : '📐'} ${q.judul}
+    </button>
+  `).join('');
+}
+
+function selectQuestSeries(idPaket) {
+  if (QM_STATE.session) {
+    if (!confirm('Sesi Quest sedang berjalan. Batalkan sesi dan pindah seri?')) return;
+    abortQuestSession(true);
+  }
+  QM_STATE.selectedQuestId = idPaket;
+  renderQuestSeriesTabs();
+  renderQuestMapZones();
+}
+
+function renderQuestMapZones() {
+  const quest = getSelectedQuest_();
+  if (!quest) return;
+  const prog = getQuestProgress_(quest.idPaket);
+
+  // Hitung total XP & Poin global siswa dari seluruh seri
+  let globalPts = 0, globalXp = 0;
+  Object.values(QM_STATE.userProgress).forEach(p => {
+    globalPts += Number(p.totalPoints || 0);
+    globalXp += Number(p.totalXp || 0);
+  });
+  document.getElementById('qmUserPoints').textContent = globalPts + ' Poin';
+  document.getElementById('qmUserXp').textContent = globalXp + ' XP';
+  document.getElementById('qmUserStars').textContent = `${prog.totalStars} / 12 ⭐`;
+
+  const stars1to3 = (prog.stars[1] || 0) + (prog.stars[2] || 0) + (prog.stars[3] || 0);
+  const unlocks = {
+    1: true,
+    2: (prog.stars[1] || 0) >= 1,
+    3: (prog.stars[2] || 0) >= 1 || (prog.stars[1] || 0) === 3,
+    4: stars1to3 >= 7
+  };
+
+  const grid = document.getElementById('qmZoneGrid');
+  grid.innerHTML = [1, 2, 3, 4].map(lvl => {
+    const meta = QUEST_ZONES_META[lvl];
+    const bankCount = (quest.questionsByLevel[lvl] || []).length;
+    const isUnlocked = unlocks[lvl] && bankCount > 0;
+    const earned = prog.stars[lvl] || 0;
+    const starStr = '⭐'.repeat(earned) + '☆'.repeat(3 - earned);
+
+    let lockReason = '';
+    if (bankCount === 0) lockReason = 'Soal belum tersedia';
+    else if (!unlocks[lvl]) {
+      lockReason = lvl === 4
+        ? `Butuh min. 7/9 ⭐ Level 1–3 (Saat ini: ${stars1to3}/9 ⭐)`
+        : `Selesaikan Level ${lvl - 1} min. 1 ⭐`;
+    }
+
+    return `
+      <div class="qm-zone-card ${!isUnlocked ? 'locked' : ''} ${lvl === 4 ? 'boss' : ''}">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span class="qm-zone-badge">${meta.tag}</span>
+            <span class="qm-stars">${starStr}</span>
+          </div>
+          <h3 style="font-size:17px;font-weight:800;color:#0f172a;">${meta.name}</h3>
+          <p style="font-size:12.5px;color:#475569;margin-top:4px;">${meta.desc}</p>
+        </div>
+        <div>
+          <div class="qm-meta-row" style="margin-bottom:10px;">
+            <span>📝 ${Math.min(meta.count, bankCount)} Soal</span>
+            <span>⏱️ ${meta.minutes} Menit</span>
+            <span>${'❤️'.repeat(meta.lives)}</span>
+          </div>
+          ${isUnlocked
+            ? `<button type="button" onclick="startQuestLevel(${lvl})" style="width:100%;padding:11px;border:none;border-radius:12px;background:${lvl === 4 ? '#d97706' : '#064e3b'};color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;">
+                ${earned > 0 ? '🔄 Mainkan Ulang (Perbaiki Bintang)' : '🚀 Mulai Tantangan'}
+              </button>`
+            : `<div style="text-align:center;font-size:12px;font-weight:700;color:#64748b;padding:9px;background:#e2e8f0;border-radius:11px;">🔒 ${lockReason}</div>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const certBanner = document.getElementById('qmBossCertBanner');
+  certBanner.style.display = (prog.stars[4] || 0) > 0 ? 'flex' : 'none';
+}
+
+/* ================= LOGIKA SESI & ATURAN MAIN ================= */
+function shuffleArr_(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuestLevel(lvl) {
+  const quest = getSelectedQuest_();
+  const meta = QUEST_ZONES_META[lvl];
+  const pool = shuffleArr_(quest.questionsByLevel[lvl] || []);
+  const activeQuestions = pool.slice(0, meta.count);
+  const reserveQuestions = pool.slice(meta.count);
+
+  // Hitung saldo poin siswa saat ini agar bisa dipakai membeli Hint / Remedi
+  let currentPoints = 0;
+  Object.values(QM_STATE.userProgress).forEach(p => { currentPoints += Number(p.totalPoints || 0); });
+
+  QM_STATE.session = {
+    quest: quest,
+    level: lvl,
+    meta: meta,
+    questions: activeQuestions,
+    reservePool: reserveQuestions,
+    wrongHistory: [],
+    idx: 0,
+    lives: meta.lives,
+    maxLives: meta.lives,
+    combo: 0,
+    sessionPoints: 0,
+    availablePoints: currentPoints, // saldo poin yang bisa dibelanjakan untuk Hint/Remedi
+    spentPoints: 0,
+    secondsLeft: meta.minutes * 60,
+    timerId: null,
+    cooldownId: null,
+    cooldownActive: false,
+    questionOpenedAt: Date.now(),
+    hintUnlocked: false,
+    remediatedCurrent: false,
+    isTebusNyawa: false
+  };
+
+  document.getElementById('qmMapContainer').style.display = 'none';
+  document.getElementById('qmArena').style.display = 'block';
+  startQuestTimer_();
+  renderCurrentQuestQuestion_();
+}
+
+function startQuestTimer_() {
+  const s = QM_STATE.session;
+  if (!s) return;
+  clearInterval(s.timerId);
+  updateQuestHud_();
+  s.timerId = setInterval(() => {
+    s.secondsLeft--;
+    updateQuestHud_();
+    if (s.secondsLeft <= 0) {
+      clearInterval(s.timerId);
+      finishQuestLevel_(true);
+    }
+  }, 1000);
+}
+
+function updateQuestHud_() {
+  const s = QM_STATE.session;
+  if (!s) return;
+  document.getElementById('qmHudZone').textContent = s.isTebusNyawa
+    ? '⚡ SOAL TEBUS NYAWA'
+    : `Level ${s.level}: ${s.meta.name}`;
+  document.getElementById('qmHudProgress').textContent = s.isTebusNyawa
+    ? 'Kesempatan Terakhir'
+    : `Soal ${s.idx + 1} / ${s.questions.length}`;
+  document.getElementById('qmHudLives').textContent = s.lives > 0 ? '❤️'.repeat(s.lives) : '💔 0';
+
+  const comboEl = document.getElementById('qmHudCombo');
+  comboEl.textContent = s.combo >= 3 ? `🔥 ON FIRE (${s.combo}x)` : `Kombo: ${s.combo}`;
+  comboEl.classList.toggle('onfire', s.combo >= 3);
+
+  const totalSaldo = Math.max(0, s.availablePoints + s.sessionPoints);
+  document.getElementById('qmHudPts').textContent = `Saldo Poin: ${totalSaldo}`;
+
+  const m = String(Math.floor(Math.max(0, s.secondsLeft) / 60)).padStart(2, '0');
+  const sec = String(Math.max(0, s.secondsLeft) % 60).padStart(2, '0');
+  document.getElementById('qmHudTimer').textContent = `⏱️ ${m}:${sec}`;
+}
+
+function renderCurrentQuestQuestion_() {
+  const s = QM_STATE.session;
+  const q = s.isTebusNyawa ? s.tebusQuestion : s.questions[s.idx];
+  s.hintUnlocked = false;
+  s.remediatedCurrent = false;
+
+  updateQuestHud_();
+  document.getElementById('qmFeedbackWrap').style.display = 'none';
+  document.getElementById('qmHintBox').style.display = 'none';
+  document.getElementById('qmBtnSubmitAns').style.display = 'inline-block';
+
+  // Stimulus teks
+  const stimBox = document.getElementById('qmStimulusBox');
+  if (q.stimulus) {
+    stimBox.textContent = q.stimulus;
+    stimBox.style.display = 'block';
+  } else {
+    stimBox.style.display = 'none';
+  }
+
+  // Gambar Google Drive (jika ada GAMBAR_FILE_ID)
+  const imgBox = document.getElementById('qmImageBox');
+  if (q.gambarId) {
+    const imgUrl = q.gambarId.startsWith('http')
+      ? q.gambarId
+      : `https://drive.google.com/thumbnail?id=${encodeURIComponent(q.gambarId)}&sz=w1000`;
+    imgBox.innerHTML = `<img src="${imgUrl}" alt="Ilustrasi Soal" style="max-width:100%;max-height:280px;border-radius:12px;border:1px solid #cbd5e1;" onerror="this.parentElement.style.display='none'">`;
+    imgBox.style.display = 'block';
+  } else {
+    imgBox.style.display = 'none';
+  }
+
+  document.getElementById('qmQuestionText').textContent = q.pertanyaan;
+
+  // Tombol Beli Hint (10 Poin)
+  const btnHint = document.getElementById('qmBtnBuyHint');
+  btnHint.style.display = 'inline-block';
+  btnHint.disabled = false;
+  btnHint.textContent = '💡 Buka Hint (-10 Poin)';
+
+  // Render opsi jawaban sesuai TIPE_SOAL (PG, PGK, BS)
+  const isMulti = q.tipeSoal === 'PGK';
+  const opts = [
+    { key: 'A', text: q.opsiA },
+    { key: 'B', text: q.opsiB },
+    { key: 'C', text: q.opsiC },
+    { key: 'D', text: q.opsiD },
+    { key: 'E', text: q.opsiE }
+  ].filter(o => o.text);
+
+  document.getElementById('qmOptionsWrap').innerHTML = opts.map(o => `
+    <button type="button" class="qm-opt-btn" data-key="${o.key}" onclick="toggleQuestOption(this, ${isMulti})">
+      <span style="font-weight:800;min-width:24px;">${isMulti ? '☐' : o.key + '.'}</span>
+      <span>${o.text}</span>
+    </button>
+  `).join('');
+
+  // Jeda Baca Wajib 5 Detik jika soal memiliki stimulus bacaan
+  clearInterval(s.cooldownId);
+  const cdBar = document.getElementById('qmCooldownBar');
+  if (q.stimulus && q.stimulus.length > 40) {
+    let cd = 5;
+    s.cooldownActive = true;
+    cdBar.style.display = 'flex';
+    document.getElementById('qmCooldownSec').textContent = cd + ' dtk';
+    setQuestOptionsDisabled_(true);
+
+    s.cooldownId = setInterval(() => {
+      cd--;
+      if (cd > 0) {
+        document.getElementById('qmCooldownSec').textContent = cd + ' dtk';
+      } else {
+        clearInterval(s.cooldownId);
+        s.cooldownActive = false;
+        s.questionOpenedAt = Date.now();
+        cdBar.style.display = 'none';
+        setQuestOptionsDisabled_(false);
+      }
+    }, 1000);
+  } else {
+    s.cooldownActive = false;
+    s.questionOpenedAt = Date.now();
+    cdBar.style.display = 'none';
+    setQuestOptionsDisabled_(false);
+  }
+}
+
+function setQuestOptionsDisabled_(disabled) {
+  document.querySelectorAll('#qmOptionsWrap .qm-opt-btn').forEach(b => b.disabled = disabled);
+  document.getElementById('qmBtnSubmitAns').disabled = disabled;
+}
+
+function toggleQuestOption(btn, isMulti) {
+  if (isMulti) {
+    btn.classList.toggle('selected');
+    const icon = btn.querySelector('span');
+    icon.textContent = btn.classList.contains('selected') ? '☑️' : '☐';
+  } else {
+    document.querySelectorAll('#qmOptionsWrap .qm-opt-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+  }
+}
+
+/* ================= BELI HINT DENGAN POIN & REMEDIASI SAAT SALAH ================= */
+function unlockQuestionHint(cost) {
+  const s = QM_STATE.session;
+  if (!s || s.hintUnlocked) return;
+  const currentSaldo = s.availablePoints + s.sessionPoints;
+  if (currentSaldo < cost) {
+    alert(`Saldo poin Anda (${currentSaldo} Poin) belum cukup untuk membuka Hint (${cost} Poin).`);
+    return;
+  }
+
+  s.sessionPoints -= cost;
+  s.spentPoints += cost;
+  s.hintUnlocked = true;
+  updateQuestHud_();
+
+  const q = s.isTebusNyawa ? s.tebusQuestion : s.questions[s.idx];
+  const hintText = q.hint || `Fokus pada materi: ${q.materi || 'konsep utama soal'} dan periksa kembali data pada stimulus.`;
+
+  const hintBox = document.getElementById('qmHintBox');
+  hintBox.innerHTML = `<strong>💡 Petunjuk Pengerjaan (Hint):</strong><br>${hintText}`;
+  hintBox.style.display = 'block';
+
+  const btnHint = document.getElementById('qmBtnBuyHint');
+  btnHint.disabled = true;
+  btnHint.textContent = '✓ Hint Terbuka';
+}
+
+function remediateWrongQuestionWithHint() {
+  const s = QM_STATE.session;
+  const remediCost = 15;
+  const currentSaldo = s.availablePoints + s.sessionPoints;
+  if (currentSaldo < remediCost) {
+    alert(`Saldo poin Anda (${currentSaldo} Poin) belum cukup untuk Remedi (${remediCost} Poin).`);
+    return;
+  }
+
+  // Potong 15 poin, buka Hint otomatis, dan beri 1 kesempatan ulang soal yang sama
+  s.sessionPoints -= remediCost;
+  s.spentPoints += remediCost;
+  s.remediatedCurrent = true;
+  s.hintUnlocked = true;
+  updateQuestHud_();
+
+  const q = s.isTebusNyawa ? s.tebusQuestion : s.questions[s.idx];
+  const hintText = q.hint || `Fokus pada konsep: ${q.materi || 'langkah penyelesaian dasar'}.`;
+
+  const hintBox = document.getElementById('qmHintBox');
+  hintBox.innerHTML = `<strong>🔄 Mode Remedi Aktif — Petunjuk Soal:</strong><br>${hintText}`;
+  hintBox.style.display = 'block';
+
+  document.getElementById('qmBtnBuyHint').style.display = 'none';
+  document.getElementById('qmFeedbackWrap').style.display = 'none';
+  document.querySelectorAll('#qmOptionsWrap .qm-opt-btn').forEach(b => {
+    b.classList.remove('selected');
+    b.disabled = false;
+  });
+  document.getElementById('qmBtnSubmitAns').style.display = 'inline-block';
+  document.getElementById('qmBtnSubmitAns').disabled = false;
+  s.questionOpenedAt = Date.now();
+}
+
+function submitQuestAnswer() {
+  const s = QM_STATE.session;
+  if (!s || s.cooldownActive) return;
+
+  const selected = Array.from(document.querySelectorAll('#qmOptionsWrap .qm-opt-btn.selected'))
+    .map(b => b.getAttribute('data-key'))
+    .sort()
+    .join(',');
+
+  if (!selected) {
+    alert('Pilih jawaban terlebih dahulu!');
+    return;
+  }
+
+  setQuestOptionsDisabled_(true);
+  document.getElementById('qmBtnSubmitAns').style.display = 'none';
+
+  const q = s.isTebusNyawa ? s.tebusQuestion : s.questions[s.idx];
+  const normalizedKey = q.kunci.split(',').map(k => k.trim()).filter(Boolean).sort().join(',');
+  const isCorrect = selected === normalizedKey;
+  const elapsedSec = (Date.now() - s.questionOpenedAt) / 1000;
+
+  const fbWrap = document.getElementById('qmFeedbackWrap');
+  fbWrap.style.display = 'block';
+
+  if (isCorrect) {
+    if (s.isTebusNyawa) {
+      s.lives = 1;
+      s.isTebusNyawa = false;
+      updateQuestHud_();
+      fbWrap.innerHTML = `
+        <div class="qm-feedback-box ok">
+          <strong>⚡ Tebus Nyawa Berhasil! (+1 ❤️)</strong><br>
+          Nyawa Anda pulih 1 hati. Lanjutkan sisa tantangan di Level ${s.level}!
+          <div style="margin-top:10px;">
+            <button type="button" onclick="nextQuestStep()" style="background:#16a34a;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Lanjut Soal Berikutnya →</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Jika benar lewat jalur Remedi, pulihkan 1 nyawa dan berikan poin soal
+    if (s.remediatedCurrent) {
+      s.lives = Math.min(s.maxLives, s.lives + 1);
+      s.sessionPoints += s.meta.ptsPerItem;
+      updateQuestHud_();
+      fbWrap.innerHTML = `
+        <div class="qm-feedback-box ok">
+          <strong>✅ Remedi Berhasil! (+${s.meta.ptsPerItem} Poin &amp; +1 ❤️ Pulih)</strong><br>
+          ${q.pembahasan || 'Jawaban Anda kini sudah tepat!'}
+          <div style="margin-top:10px;">
+            <button type="button" onclick="nextQuestStep()" style="background:#16a34a;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Lanjut Soal Berikutnya →</button>
+          </div>
+        </div>`;
+      return;
+    }
+
+    // Jawaban benar normal
+    s.combo += 1;
+    let earnedPts = s.meta.ptsPerItem;
+    let comboNote = '';
+    if (s.combo % 3 === 0) {
+      earnedPts += 15;
+      comboNote = ' 🔥 BONUS KOMBO ON FIRE (+15 Poin)!';
+    }
+    s.sessionPoints += earnedPts;
+    updateQuestHud_();
+
+    fbWrap.innerHTML = `
+      <div class="qm-feedback-box ok">
+        <strong>🎉 Jawaban Tepat! (+${earnedPts} Poin)${comboNote}</strong><br>
+        ${q.pembahasan || ''}
+        <div style="margin-top:10px;">
+          <button type="button" onclick="nextQuestStep()" style="background:#16a34a;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Lanjut Soal Berikutnya →</button>
+        </div>
+      </div>`;
+  } else {
+    // Jawaban Salah
+    s.lives = Math.max(0, s.lives - 1);
+    s.combo = 0;
+    s.wrongHistory.push(q);
+    updateQuestHud_();
+
+    const hasteWarning = elapsedSec < 3
+      ? '<div style="background:#fee2e2;padding:6px 10px;border-radius:8px;font-weight:800;margin-bottom:8px;">⚠️ Terlalu terburu-buru! Anda menjawab kurang dari 3 detik.</div>'
+      : '';
+
+    const currentSaldo = s.availablePoints + s.sessionPoints;
+    const canRemedi = !s.remediatedCurrent && !s.isTebusNyawa && currentSaldo >= 15;
+
+    fbWrap.innerHTML = `
+      <div class="qm-feedback-box err">
+        ${hasteWarning}
+        <strong>❌ Jawaban Belum Tepat (-1 ❤️)</strong><br>
+        ${canRemedi
+          ? `<p style="margin:6px 0;">Anda dapat mencoba ulang soal ini dengan membuka <strong>Hint</strong> menggunakan <strong>15 Poin</strong> (Saldo Anda: <strong>${currentSaldo} Poin</strong>), atau langsung melihat pembahasan.</p>
+             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+               <button type="button" onclick="remediateWrongQuestionWithHint()" style="background:#2563eb;color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;">
+                 🔄 Remedi dengan Hint (-15 Poin)
+               </button>
+               <button type="button" onclick="revealExplanationAndNext()" style="background:#dc2626;color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;">
+                 Lihat Pembahasan &amp; Lanjut →
+               </button>
+             </div>`
+          : `<div style="margin-top:6px;"><strong>Kunci: ${q.kunci}</strong><br>${q.pembahasan || ''}</div>
+             <div style="margin-top:10px;">
+               <button type="button" onclick="afterWrongContinue()" style="background:#dc2626;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Lanjutkan →</button>
+             </div>`
+        }
+      </div>`;
+  }
+}
+
+function revealExplanationAndNext() {
+  const s = QM_STATE.session;
+  const q = s.isTebusNyawa ? s.tebusQuestion : s.questions[s.idx];
+  document.getElementById('qmFeedbackWrap').innerHTML = `
+    <div class="qm-feedback-box err">
+      <strong>Kunci Jawaban: ${q.kunci}</strong><br>
+      ${q.pembahasan || ''}
+      <div style="margin-top:10px;">
+        <button type="button" onclick="afterWrongContinue()" style="background:#dc2626;color:#fff;border:none;padding:9px 18px;border-radius:10px;font-weight:800;cursor:pointer;">Lanjutkan →</button>
+      </div>
+    </div>`;
+}
+
+function afterWrongContinue() {
+  const s = QM_STATE.session;
+  if (s.lives <= 0) {
+    // Jika Nyawa Habis (0) di Level 1 atau Level 2 -> Muncul 1 Soal Tebus Nyawa
+    if ((s.level === 1 || s.level === 2) && !s.usedTebusNyawa) {
+      s.usedTebusNyawa = true;
+      s.isTebusNyawa = true;
+      s.tebusQuestion = s.reservePool[0] || s.wrongHistory[0];
+      renderCurrentQuestQuestion_();
+      return;
+    }
+    finishQuestLevel_(false);
+  } else {
+    nextQuestStep();
+  }
+}
+
+function nextQuestStep() {
+  const s = QM_STATE.session;
+  s.idx += 1;
+  if (s.idx >= s.questions.length) {
+    finishQuestLevel_(false);
+  } else {
+    renderCurrentQuestQuestion_();
+  }
+}
+
+function finishQuestLevel_(isTimeout) {
+  const s = QM_STATE.session;
+  if (!s) return;
+  clearInterval(s.timerId);
+  clearInterval(s.cooldownId);
+
+  const cleared = s.lives > 0 && !isTimeout;
+  let stars = 0;
+  let bonusLifePts = 0;
+  let earnedXp = 25; // XP Usaha (Anti-Menyerah)
+
+  if (cleared) {
+    if (s.level === 4) stars = 3;
+    else stars = Math.max(1, Math.min(3, s.lives));
+    bonusLifePts = s.lives * 10;
+    s.sessionPoints += bonusLifePts;
+    earnedXp = s.meta.xpClear;
+  }
+
+  // Simpan hasil ke Google Sheets
+  const user = (window.appState && appState.portalUser) || {};
+  const payload = {
+    action: 'submitQuestResult',
+    nis: user.nis || 'GURU-PREVIEW',
+    nama: user.nama || 'Siswa',
+    rombel: user.rombel || '-',
+    idPeriode: s.quest.idPeriode,
+    idPaket: s.quest.idPaket,
+    judulPaket: s.quest.judul,
+    mapel: s.quest.mapel,
+    level: s.level,
+    stars: stars,
+    fastTrackStarsL2: 0,
+    sessionPoints: s.sessionPoints,
+    sessionXp: earnedXp
+  };
+
+  fetch(GAS_WEB_APP_URL, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  })
+    .then(r => r.json())
+    .then(res => {
+      const data = res.data || res;
+      if (data.progress) {
+        QM_STATE.userProgress[s.quest.idPaket] = data.progress;
+      }
+      initQuestMapTab();
+    })
+    .catch(() => {});
+
+  // Cek Jalur Lompat Cepat (Fast-Track) jika Level 1 lulus sempurna ⭐⭐⭐
+  const offerFastTrack = cleared && s.level === 1 && stars === 3 && (s.quest.questionsByLevel[3] || []).length > 0;
+
+  document.getElementById('qmArena').innerHTML = `
+    <div style="text-align:center;padding:24px 12px;">
+      <div style="font-size:42px;margin-bottom:8px;">${cleared ? '🏆' : '💪'}</div>
+      <h3 style="font-size:22px;font-weight:800;color:#064e3b;">
+        ${cleared ? `Level ${s.level} (${s.meta.name}) Tuntas!` : (isTimeout ? 'Waktu Habis!' : 'Nyawa Habis!')}
+      </h3>
+      <div style="font-size:28px;margin:10px 0;">${'⭐'.repeat(stars) + '☆'.repeat(3 - stars)}</div>
+      <p style="font-size:14px;color:#475569;max-width:520px;margin:0 auto 18px;">
+        Perubahan Poin Sesi: <strong>${s.sessionPoints >= 0 ? '+' + s.sessionPoints : s.sessionPoints} Poin</strong>
+        (termasuk bonus sisa nyawa +${bonusLifePts} Poin) · Perolehan XP: <strong>+${earnedXp} XP</strong>.
+      </p>
+      ${offerFastTrack
+        ? `<div style="background:#fef3c7;border:2px solid #f59e0b;border-radius:16px;padding:16px;max-width:520px;margin:0 auto 18px;">
+             <strong style="color:#92400e;font-size:15px;">⚡ JALUR LOMPAT CEPAT (FAST-TRACK) TERBUKA!</strong>
+             <p style="font-size:13px;color:#78350f;margin:6px 0 12px;">Anda menaklukkan Level 1 tanpa salah! Klaim otomatis ⭐⭐⭐ Level 2 dan lompat langsung ke Level 3?</p>
+             <button type="button" onclick="claimFastTrackToLevel3()" style="background:#d97706;color:#fff;border:none;padding:10px 18px;border-radius:11px;font-weight:800;cursor:pointer;">
+               🚀 Lompat Langsung ke Level 3
+             </button>
+           </div>`
+        : ''
+      }
+      <button type="button" onclick="returnToQuestMap()" style="background:#064e3b;color:#fff;border:none;padding:12px 24px;border-radius:12px;font-weight:800;cursor:pointer;">
+        🗺️ Kembali ke Peta Quest
+      </button>
+    </div>
+  `;
+}
+
+function claimFastTrackToLevel3() {
+  const s = QM_STATE.session;
+  const user = (window.appState && appState.portalUser) || {};
+  fetch(GAS_WEB_APP_URL, {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'submitQuestResult',
+      nis: user.nis || 'GURU-PREVIEW',
+      nama: user.nama || 'Siswa',
+      rombel: user.rombel || '-',
+      idPeriode: s.quest.idPeriode,
+      idPaket: s.quest.idPaket,
+      judulPaket: s.quest.judul,
+      mapel: s.quest.mapel,
+      level: 2,
+      stars: 3,
+      fastTrackStarsL2: 3,
+      sessionPoints: 50,
+      sessionXp: 60
+    })
+  }).then(() => {
+    QM_STATE.session = null;
+    startQuestLevel(3);
+  });
+}
+
+function abortQuestSession(silent) {
+  if (!silent && !confirm('Keluar dari sesi? Progres sesi ini tidak akan disimpan.')) return;
+  if (QM_STATE.session) {
+    clearInterval(QM_STATE.session.timerId);
+    clearInterval(QM_STATE.session.cooldownId);
+    QM_STATE.session = null;
+  }
+  returnToQuestMap();
+}
+
+function returnToQuestMap() {
+  QM_STATE.session = null;
+  document.getElementById('qmArena').style.display = 'none';
+  document.getElementById('qmMapContainer').style.display = 'block';
+  initQuestMapTab();
+}
+
+/* ================= KLASEMEN GANDA & KARTU APRESIASI DIGITAL ================= */
+function renderQuestLeaderboards() {
+  const kt = QM_STATE.leaderboards.ketekunan || [];
+  document.getElementById('qmLbKetekunan').innerHTML = kt.length
+    ? kt.map((r, i) => `
+        <div class="qm-lb-row">
+          <div><strong>#${i + 1} ${r.nama}</strong> <span style="color:#64748b;font-size:11.5px;">(${r.rombel})</span></div>
+          <div style="font-weight:800;color:#064e3b;">${r.totalXp} XP · ${r.totalStars} ⭐</div>
+        </div>
+      `).join('')
+    : '<p style="font-size:12.5px;color:#64748b;">Belum ada data XP tercatat.</p>';
+
+  const kh = QM_STATE.leaderboards.kehormatan || [];
+  document.getElementById('qmLbKehormatan').innerHTML = kh.length
+    ? kh.map((r, i) => `
+        <div class="qm-lb-row">
+          <div>
+            <strong>#${i + 1} ${r.nama}</strong> <span style="color:#64748b;font-size:11.5px;">(${r.rombel})</span>
+            <div style="font-size:11px;color:#b45309;">${r.judulPaket}</div>
+          </div>
+          <div style="font-weight:800;color:#b45309;">${'⭐'.repeat(r.bossStars)}</div>
+        </div>
+      `).join('')
+    : '<p style="font-size:12.5px;color:#64748b;">Jadilah siswa pertama yang menaklukkan Boss Stage Level 4!</p>';
+}
+
+function generateQuestCertificate() {
+  const quest = getSelectedQuest_();
+  const user = (window.appState && appState.portalUser) || {};
+  const nama = user.nama || 'Siswa Berprestasi';
+  const rombel = user.rombel || 'Kelas IX';
+  const gelar = quest.mapel === 'LITERASI'
+    ? 'PENAKLUK BOSS STAGE LITERASI'
+    : 'GRANDMASTER NUMERASI AL-IRSYAD';
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 720;
+  const ctx = canvas.getContext('2d');
+
+  // Latar belakang elegan hijau emerald & emas
+  const grad = ctx.createLinearGradient(0, 0, 1080, 720);
+  grad.addColorStop(0, '#043927');
+  grad.addColorStop(1, '#065f46');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1080, 720);
+
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(36, 36, 1008, 648);
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = 'bold 24px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('KARTU APRESIASI DIGITAL · SMP AL-IRSYAD SURABAYA', 540, 115);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 46px sans-serif';
+  ctx.fillText(gelar, 540, 200);
+
+  ctx.fillStyle = '#a7f3d0';
+  ctx.font = '24px sans-serif';
+  ctx.fillText('Diberikan dengan bangga kepada:', 540, 275);
+
+  ctx.fillStyle = '#fde047';
+  ctx.font = 'bold 52px sans-serif';
+  ctx.fillText(nama.toUpperCase(), 540, 355);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '26px sans-serif';
+  ctx.fillText(`Rombel ${rombel} · Telah Menuntaskan Zona Paripurna (Boss Stage)`, 540, 420);
+  ctx.fillText(`Seri: ${quest.judul}`, 540, 465);
+
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = 'bold 22px sans-serif';
+  ctx.fillText('SIAP TKA SPELSYAD · Berintegritas dan Berprestasi', 540, 610);
+
+  const link = document.createElement('a');
+  link.download = `Sertifikat_Quest_${nama.replace(/\s+/g, '_')}.png`;
+  link.href = canvas.toDataURL('image/png');
+  link.click();
+}
 
   </script>
 </body>
