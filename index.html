@@ -6692,7 +6692,7 @@
 
     function initFilterAnalisisButirGuru() {
       const d = appState.guruMonitoringData || {};
-      const analisisList = d.analisis_butir || [];
+      const analisisList = d.analisis_butir_soal || [];
       const sel = document.getElementById('filterGuruPaketButir');
       if (!sel) return;
 
@@ -6716,7 +6716,7 @@
 
     function renderTabelAnalisisButirGuru() {
       const d = appState.guruMonitoringData || {};
-      const analisisList = d.analisis_butir || [];
+      const analisisList = d.analisis_butir_soal || [];
       const idPaket = document.getElementById('filterGuruPaketButir').value;
       const pkt = analisisList.find(p => p.id_paket === idPaket) || analisisList[0];
       const tbody = document.getElementById('tbodyGuruAnalisisButir');
@@ -6734,6 +6734,7 @@
           labelPct = `${pct}% Tuntas`;
           badgeCls = pct >= 70 ? 'badge-success' : (pct >= 45 ? 'badge-warning' : 'badge-danger');
         }
+        const teksSoal = String(b.pertanyaan || b.cuplikan || '').substring(0, 110);
 
         return `
           <tr>
@@ -6743,7 +6744,7 @@
               <span style="font-size:12px; color:var(--text-muted);">${escapeHtml(b.materi)}</span>
             </td>
             <td style="max-width:340px;">
-              ${escapeHtml(b.cuplikan)}...
+              ${escapeHtml(teksSoal)}...
               <div style="margin-top:4px;">
                 <button type="button" class="btn btn-outline btn-sm" style="padding:3px 9px; font-size:11.5px;"
                   onclick="bukaDetailSoalGuru('${escapeHtml(pkt.id_paket)}', '${b.no_soal}', '${escapeHtml(pkt.judul_paket)}')">
@@ -6835,7 +6836,7 @@
     async function tandaiRequestSudahDibahas(idPaket, noSoal) {
       try {
         const params = new URLSearchParams({
-          action: 'selesaikan_request',
+          action: 'selesai_request_pembahasan',
           periode: appState.periode || '2026-27',
           id_paket: idPaket,
           no_soal: String(noSoal)
@@ -6853,7 +6854,9 @@
        ===================================================================== */
     async function initSsoFromAtsar() {
       const urlParams = new URLSearchParams(window.location.search);
-      const ssoToken = urlParams.get('sso_token');
+      const ssoToken = urlParams.get('token') || urlParams.get('sso_token');
+      const ssoRole  = urlParams.get('sso_role') || 'guru';
+      const ssoUid   = urlParams.get('uid') || '';
       if (!ssoToken) return false;
 
       try {
@@ -6862,11 +6865,11 @@
       } catch (e) {}
 
       try {
-        const verifyUrl = `${API_URL}?action=verify_sso_token&token=${encodeURIComponent(ssoToken)}&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
+        const verifyUrl = `${API_URL}?action=sso_login&sso_role=${encodeURIComponent(ssoRole)}&uid=${encodeURIComponent(ssoUid)}&token=${encodeURIComponent(ssoToken)}&periode=${encodeURIComponent(appState.periode || '2026-27')}`;
         const res = await fetch(verifyUrl, { method: 'GET', redirect: 'follow' });
         const data = await res.json();
 
-        if (data && data.status === 'ok' && data.role === 'guru') {
+        if (data && data.status === 'ok') {
           try {
             localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(data));
           } catch (err) {}
@@ -6879,7 +6882,7 @@
       }
       return false;
     }
-
+    
    /* =====================================================================
        FITUR DUEL 1V1 ASYNCHRONOUS (MICRO DRILL & PAKET CBT)
        ===================================================================== */
