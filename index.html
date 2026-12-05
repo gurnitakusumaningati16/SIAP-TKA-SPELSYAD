@@ -3450,6 +3450,7 @@
 
     function logoutPortal() {
       if (isExamLockActive) return;
+      const wasKurikulum = appState.portalUser && appState.portalUser.source === 'dashboard_kurikulum';
       try {
         localStorage.removeItem(PORTAL_AUTH_STORAGE_KEY);
         sessionStorage.removeItem('tka_siswa_auth');
@@ -3458,6 +3459,12 @@
       appState.portalUser = null;
       appState.siswaProgress = null;
       appState.lastStudentReport = null;
+
+      if (wasKurikulum) {
+        window.location.href = 'https://kurikulum-smpalirsyad.ypas.web.id/';
+        return;
+      }
+
       document.getElementById('activeUserPill').style.display = 'none';
       document.getElementById('topbarStreakBadge').style.display = 'none';
       const navGuru = document.getElementById('navBtnGuru');
@@ -7102,6 +7109,36 @@
       const ssoToken = urlParams.get('token') || urlParams.get('sso_token');
       const ssoRole  = urlParams.get('sso_role') || 'guru';
       const ssoUid   = urlParams.get('uid') || '';
+      const fromSrc  = urlParams.get('from') || urlParams.get('src') || '';
+      const referrer = String(document.referrer || '').toLowerCase();
+
+      // 1. Jalur dari Dashboard Kurikulum (kurikulum-smpalirsyad.ypas.web.id)
+      const isFromDashboardKurikulum =
+        fromSrc === 'kurikulum' ||
+        referrer.includes('kurikulum-smpalirsyad.ypas.web.id');
+
+      if (isFromDashboardKurikulum && !ssoToken) {
+        try {
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        } catch (e) {}
+
+        const kurikulumGuruSession = {
+          status: 'ok',
+          role: 'guru',
+          source: 'dashboard_kurikulum',
+          nama: 'Guru / Tim Kurikulum'
+        };
+
+        try {
+          localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(kurikulumGuruSession));
+        } catch (err) {}
+
+        applyPortalUserSession(kurikulumGuruSession, true);
+        return true;
+      }
+
+      // 2. Jalur SSO Token dari Portal ATSAR
       if (!ssoToken) return false;
 
       try {
