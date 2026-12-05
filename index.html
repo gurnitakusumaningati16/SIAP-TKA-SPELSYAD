@@ -1585,6 +1585,106 @@
       font-weight: 700;
       color: var(--primary-dark);
     }
+
+    /* QUEST GAME MECHANICS HUD & MODAL */
+    .quest-hud-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 10px 14px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+      border: 1px solid #334155;
+    }
+    .quest-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      background: rgba(255,255,255,0.1);
+    }
+    .quest-hud-pill.on-fire {
+      background: linear-gradient(135deg, #F59E0B, #DC2626);
+      color: #FFF;
+      animation: pulseFire 1.2s infinite alternate;
+    }
+    @keyframes pulseFire {
+      from { transform: scale(1); }
+      to { transform: scale(1.04); }
+    }
+    .quest-hint-box {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #FEF9C3;
+      border: 1px dashed #CA8A04;
+      color: #854D0E;
+      font-size: 13.5px;
+    }
+    .quest-instant-feedback {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 12px;
+      border-left: 5px solid #DC2626;
+      background: #FEF2F2;
+      color: #7F1D1D;
+      font-size: 13.5px;
+    }
+    .quest-instant-feedback.correct {
+      border-left-color: #16A34A;
+      background: #F0FDF4;
+      color: #14532D;
+    }
+    .quest-cooldown-banner {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: #EFF6FF;
+      border: 1px solid #93C5FD;
+      color: #1E40AF;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .quest-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.78);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .quest-modal-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      max-width: 520px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.3);
+      border: 2px solid #E2E8F0;
+    }
+    .apresiasi-card-box {
+      background: linear-gradient(135deg, #064E3B 0%, #0F766E 55%, #115E59 100%);
+      color: #FFFFFF;
+      border-radius: 16px;
+      padding: 22px;
+      border: 3px solid #FBBF24;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
     .num-btn.flagged {
       background: #FEF3C7 !important;
       border-color: #F59E0B !important;
@@ -2395,18 +2495,18 @@
         <div id="cbtSubQuestPanel" style="display:none;">
           <div class="quest-map-wrapper">
             <div style="text-align:center; margin-bottom:14px;">
-              <span class="badge badge-warning" style="margin-bottom:6px;">PETA PETUALANGAN KOMPETENSI</span>
-              <h3 style="font-size:18px; font-weight:800; color:var(--primary-dark);">Taklukkan Setiap Level (Skor Minimal 65 untuk Membuka Level Berikutnya)</h3>
-              <p style="font-size:13px; color:var(--text-muted);">Soal dan opsi jawaban otomatis diacak setiap kali level dibuka. Mode Pengawas Exam Lock aktif selama pengerjaan.</p>
+              <span class="badge badge-warning" style="margin-bottom:6px;">PETA PETUALANGAN KOMPETENSI TKA</span>
+              <h3 style="font-size:18px; font-weight:800; color:var(--primary-dark);">Taklukkan 4 Zona Level (Syarat 7/9 Bintang untuk Membuka Boss Stage)</h3>
+              <p style="font-size:13px; color:var(--text-muted);">Pilih Peta Literasi atau Peta Numerasi. Setiap zona memiliki batas waktu, nyawa, kombo poin, dan hint!</p>
             </div>
 
             <div class="quest-filter-bar">
-              <button type="button" id="questFilterAll" class="sub-pill-btn active" onclick="setQuestMapelFilter('ALL')">Semua Mapel</button>
-              <button type="button" id="questFilterLit" class="sub-pill-btn" onclick="setQuestMapelFilter('LITERASI')">📖 Jalur Literasi</button>
-              <button type="button" id="questFilterNum" class="sub-pill-btn" onclick="setQuestMapelFilter('NUMERASI')">🔢 Jalur Numerasi</button>
+              <button type="button" id="questFilterLit" class="sub-pill-btn active" onclick="setQuestMapelFilter('LITERASI')">📖 Peta Literasi (4 Zona)</button>
+              <button type="button" id="questFilterNum" class="sub-pill-btn" onclick="setQuestMapelFilter('NUMERASI')">🔢 Peta Numerasi (4 Zona)</button>
             </div>
 
             <div id="questMapContainer" class="quest-path"></div>
+            <div id="questLeaderboardBox" style="margin-top:20px;"></div>
           </div>
         </div>
         <div id="cbtSubSalahPanel" style="display:none;">
@@ -2427,6 +2527,18 @@
           </div>
         </div>
 
+        <!-- HUD KHUSUS MODE QUEST MAP -->
+        <div id="questExamHud" class="quest-hud-bar" style="display:none;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span class="quest-hud-pill" id="questHudLives">❤️❤️❤️ 3 Nyawa</span>
+            <span class="quest-hud-pill" id="questHudPoints">⭐ 0 Poin</span>
+            <span class="quest-hud-pill" id="questHudCombo">🔥 Kombo: 0</span>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" class="btn btn-warning btn-sm" id="btnUseQuestHint" onclick="gunakanQuestHint()">💡 Gunakan Hint (-5 Poin)</button>
+          </div>
+        </div>
+
         <div id="cbtNavNumbers" class="cbt-nav-nums"></div>
 
         <div id="cbtQuestionArea"></div>
@@ -2435,6 +2547,11 @@
           <button class="btn btn-outline" id="btnPrevSoal" onclick="navSoal(-1)">&larr; Sebelumnya</button>
           <button class="btn btn-primary" id="btnNextSoal" onclick="navSoal(1)">Berikutnya &rarr;</button>
         </div>
+      </div>
+
+      <!-- OVERLAY MODAL INTERAKTIF QUEST (TEBUS NYAWA / FAST-TRACK / KARTU APRESIASI) -->
+      <div id="questInteractiveModal" class="quest-modal-backdrop" style="display:none;">
+        <div class="quest-modal-card" id="questInteractiveModalBody"></div>
       </div>
 
       <!-- HASIL & PEMBAHASAN CBT -->
@@ -5582,15 +5699,87 @@
         <div style="font-size:15px; font-weight:600; color:var(--text);">${escapeHtml(soal.pertanyaan)}</div>
         ${inputHtml}
       `;
-       const isFlaggedNow = Boolean(appState.cbtFlagged && appState.cbtFlagged[idx]);
-      const flagBtnHtml = `
-        <div style="margin-top:14px; display:flex; justify-content:flex-end;">
-          <button type="button" class="btn btn-sm ${isFlaggedNow ? 'btn-accent' : 'btn-outline'}" onclick="toggleRaguSoal(${idx})">
-            ${isFlaggedNow ? '🚩 Ditandai Ragu-Ragu (Klik untuk Hapus)' : '🏳️ Tandai Ragu-Ragu'}
-          </button>
-        </div>
-      `;
-      document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', flagBtnHtml);
+
+      // === INTEGRASI MODE QUEST MAP (COOLDOWN, HINT, CEK JAWABAN SEKETIKA) ===
+      const qs = appState.questSession;
+      if (qs && qs.active) {
+        if (!qs.questionShownAt[idx]) {
+          qs.questionShownAt[idx] = Date.now();
+        }
+        updateQuestHudUI();
+
+        const evalData = qs.evaluated[idx];
+        const isHintOpen = Boolean(qs.hintUsed[idx]);
+        const elapsedSec = Math.floor((Date.now() - qs.questionShownAt[idx]) / 1000);
+        const sisaCooldown = Math.max(0, 5 - elapsedSec);
+
+        // 1. Banner Reading Cooldown 5 detik untuk soal berstimulus bacaan
+        if (soal.stimulus && !evalData && sisaCooldown > 0) {
+          const cdHtml = `
+            <div class="quest-cooldown-banner" id="questCooldownBanner">
+              <span>📖 Waktu Baca Stimulus: Cermati bacaan dengan teliti...</span>
+              <span id="questCooldownSec">${sisaCooldown} detik</span>
+            </div>
+          `;
+          document.getElementById('cbtQuestionArea').insertAdjacentHTML('afterbegin', cdHtml);
+          setTimeout(() => {
+            if (appState.cbtCurrentIdx === idx && appState.questSession && appState.questSession.active) {
+              renderSoalCBT();
+            }
+          }, 1000);
+        }
+
+        // 2. Kotak Hint jika tombol Hint sudah diklik
+        if (isHintOpen && soal.hint) {
+          const hintHtml = `
+            <div class="quest-hint-box">
+              💡 <strong>Petunjuk Pengerjaan (Hint):</strong> ${escapeHtml(soal.hint)}
+            </div>
+          `;
+          document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', hintHtml);
+        }
+
+        // 3. Tombol Kunci Jawaban Seketika atau Pembahasan Langsung
+        if (!evalData) {
+          const lockBtnHtml = `
+            <div style="margin-top:16px; display:flex; justify-content:flex-end;">
+              <button type="button" class="btn btn-primary" onclick="cekJawabanQuestInstant(${idx})" ${sisaCooldown > 0 && soal.stimulus ? 'disabled' : ''}>
+                ${sisaCooldown > 0 && soal.stimulus ? `⏳ Baca Stimulus (${sisaCooldown}d)...` : '🔒 Kunci Jawaban & Cek Hasil'}
+              </button>
+            </div>
+          `;
+          document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', lockBtnHtml);
+        } else {
+          // Kunci pilihan opsi agar tidak bisa diubah lagi setelah dievaluasi
+          const opsiContainer = document.querySelector('#cbtQuestionArea .opsi-list, #cbtQuestionArea .bs-table');
+          if (opsiContainer) opsiContainer.style.pointerEvents = 'none';
+
+          const fbHtml = `
+            <div class="quest-instant-feedback ${evalData.isCorrect ? 'correct' : ''}">
+              <div style="font-weight:800; font-size:14.5px; margin-bottom:6px;">
+                ${evalData.isCorrect
+                  ? `✅ Jawaban Benar! (+${evalData.pointsEarned} Poin${evalData.bonusCombo ? ' termasuk Bonus On Fire +15!' : ''})`
+                  : `❌ Kurang Tepat! Nyawa berkurang -1 ❤️ (Kunci: ${escapeHtml(soal.kunci)})`}
+              </div>
+              <div style="line-height:1.5;">
+                <strong>Pembahasan Singkat:</strong><br>${escapeHtml(soal.pembahasan || 'Simak kembali langkah penyelesaian konsep terkait.')}
+              </div>
+            </div>
+          `;
+          document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', fbHtml);
+        }
+      } else {
+        // Mode CBT Reguler / Daily Streak: tampilkan tombol Ragu-Ragu seperti biasa
+        const isFlaggedNow = Boolean(appState.cbtFlagged && appState.cbtFlagged[idx]);
+        const flagBtnHtml = `
+          <div style="margin-top:14px; display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-sm ${isFlaggedNow ? 'btn-accent' : 'btn-outline'}" onclick="toggleRaguSoal(${idx})">
+              ${isFlaggedNow ? '🚩 Ditandai Ragu-Ragu (Klik untuk Hapus)' : '🏳️ Tandai Ragu-Ragu'}
+            </button>
+          </div>
+        `;
+        document.getElementById('cbtQuestionArea').insertAdjacentHTML('beforeend', flagBtnHtml);
+      }
 
       document.getElementById('btnPrevSoal').disabled = idx === 0;
       const btnNext = document.getElementById('btnNextSoal');
@@ -5948,6 +6137,10 @@
     }
       if (typeof renderPanelLatihanUlangSoalSalah === 'function') renderPanelLatihanUlangSoalSalah();
       if (typeof renderRadarPenguasaanMateri === 'function') renderRadarPenguasaanMateri(appState.siswaProgress);
+
+      if (appState.questSession && appState.questSession.active) {
+        finalisasiHasilQuestSelesai();
+      }
 
       renderHasilDanPembahasanCBT(resultPayload, true);
 
@@ -6341,22 +6534,47 @@
       if (subName === 'salah') renderPanelLatihanUlangSoalSalah();
     }
     
-    let activeQuestMapelFilter = 'ALL';
+    const QUEST_ZONA_CONFIG = [
+      { level: 1, nama: 'Zona Fondasi (Mudah)', quota: 4, menit: 3, nyawa: 3, poinPerSoal: 10, desc: '4–5 Soal • 3 Menit • ❤️❤️❤️ (3 Nyawa)' },
+      { level: 2, nama: 'Zona Aplikasi (Sedang)', quota: 5, menit: 5, nyawa: 3, poinPerSoal: 20, desc: '5 Soal • 5 Menit • ❤️❤️❤️ (3 Nyawa)' },
+      { level: 3, nama: 'Zona Penalaran (HOTS)', quota: 6, menit: 8, nyawa: 3, poinPerSoal: 35, desc: '5–6 Soal • 8 Menit • ❤️❤️❤️ (3 Nyawa)' },
+      { level: 4, nama: 'Zona Paripurna (Boss Stage)', quota: 5, menit: 10, nyawa: 1, poinPerSoal: 50, desc: '5 Soal • 10 Menit • ❤️ (1 Nyawa — Sudden Death)' }
+    ];
+
+    let activeQuestMapelFilter = 'NUMERASI';
+
+    function getQuestProgressStore() {
+      const nis = (appState.portalUser && appState.portalUser.nis) || 'GUEST';
+      const key = `tka_quest_progress_${nis}`;
+      try {
+        return JSON.parse(localStorage.getItem(key) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveQuestProgressStore(store) {
+      const nis = (appState.portalUser && appState.portalUser.nis) || 'GUEST';
+      const key = `tka_quest_progress_${nis}`;
+      try {
+        localStorage.setItem(key, JSON.stringify(store));
+      } catch (e) {}
+    }
 
     function setQuestMapelFilter(mapelFilter) {
-      activeQuestMapelFilter = mapelFilter;
-      document.getElementById('questFilterAll').classList.toggle('active', mapelFilter === 'ALL');
-      document.getElementById('questFilterLit').classList.toggle('active', mapelFilter === 'LITERASI');
-      document.getElementById('questFilterNum').classList.toggle('active', mapelFilter === 'NUMERASI');
+      activeQuestMapelFilter = mapelFilter === 'LITERASI' ? 'LITERASI' : 'NUMERASI';
+      const btnLit = document.getElementById('questFilterLit');
+      const btnNum = document.getElementById('questFilterNum');
+      if (btnLit) btnLit.classList.toggle('active', activeQuestMapelFilter === 'LITERASI');
+      if (btnNum) btnNum.classList.toggle('active', activeQuestMapelFilter === 'NUMERASI');
       renderQuestMapLevels();
     }
 
-    function getQuestStarsHtml(score) {
-      if (score === undefined || score === null || Number(score) < 65) return '';
-      const s = Number(score);
-      const count = s >= 90 ? 3 : (s >= 75 ? 2 : 1);
-      const stars = '⭐'.repeat(count) + '☆'.repeat(3 - count);
-      return `<div class="quest-stars" title="Perolehan ${count} dari 3 Bintang">${stars}</div>`;
+    function getQuestStarsHtml(count) {
+      const c = Math.max(0, Math.min(3, Number(count || 0)));
+      if (c <= 0) return '';
+      const stars = '⭐'.repeat(c) + '☆'.repeat(3 - c);
+      return `<div class="quest-stars" title="Perolehan ${c} dari 3 Bintang">${stars}</div>`;
     }
 
     function renderQuestMapLevels() {
@@ -6365,77 +6583,99 @@
       if (!container) return;
 
       const todayIso = getTodayLocalIso();
-      const prog = appState.siswaProgress || {};
-      const terbaikMap = prog.paket_terbaik || {};
       const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
+      const store = getQuestProgressStore();
+      const mapelKey = activeQuestMapelFilter; // 'LITERASI' atau 'NUMERASI'
+      const mapelStore = store[mapelKey] || { levels: {}, fastTrackUnlocked: false, xpUsaha: 0, xpTuntas: 0 };
 
-      const allQuestItems = (appState.cbtPaketList || [])
-        .map((p, idx) => ({ p, idx }))
-        .filter(({ p }) => {
-          const j = String(p.jenis_paket || '').trim().toUpperCase();
-          if (j !== 'QUEST_MAP') return false;
-          const tglTayang = normalizeIsoDateOnly(p.tanggal_tayang);
-          return !tglTayang || tglTayang <= todayIso;
-        })
-        .sort((a, b) => Number(a.p.urutan_level || 1) - Number(b.p.urutan_level || 1));
-
-      if (countBadge) countBadge.textContent = allQuestItems.length;
-
-      const filteredItems = allQuestItems.filter(({ p }) => {
-        if (activeQuestMapelFilter === 'ALL') return true;
-        const m = String(p.mapel || '').toUpperCase();
-        if (activeQuestMapelFilter === 'LITERASI') return m.includes('LIT');
-        if (activeQuestMapelFilter === 'NUMERASI') return m.includes('NUM');
-        return true;
+      // Cari paket QUEST_MAP sesuai mapel yang dipilih
+      const allQuestPakets = (appState.cbtPaketList || []).filter(p => {
+        const j = String(p.jenis_paket || '').trim().toUpperCase();
+        if (j !== 'QUEST_MAP') return false;
+        const tglTayang = normalizeIsoDateOnly(p.tanggal_tayang);
+        return !tglTayang || tglTayang <= todayIso;
       });
 
-      if (!filteredItems.length) {
-        container.innerHTML = `<div class="empty-state" style="width:100%;">Belum ada level Quest Map yang tersedia untuk kategori ini.</div>`;
+      if (countBadge) countBadge.textContent = '8'; // 4 Zona Literasi + 4 Zona Numerasi
+
+      const matchingPakets = allQuestPakets.filter(p => {
+        const m = String(p.mapel || '').toUpperCase();
+        return mapelKey === 'LITERASI' ? m.includes('LIT') : m.includes('NUM');
+      });
+
+      // Gabungkan semua butir soal dari paket QUEST_MAP mapel terpilih
+      const bankSoalMapel = [];
+      matchingPakets.forEach(pkt => {
+        (pkt.soal || []).forEach(s => {
+          bankSoalMapel.push({
+            ...s,
+            _parentPaketId: pkt.id_paket,
+            _parentMapel: pkt.mapel
+          });
+        });
+      });
+
+      if (!bankSoalMapel.length) {
+        container.innerHTML = `<div class="empty-state" style="width:100%;">Bank soal Quest Map untuk jalur <strong>${escapeHtml(mapelKey)}</strong> belum tersedia atau belum diaktifkan.</div>`;
+        renderQuestLeaderboard();
         return;
       }
 
-      // Hitung total level tuntas & perolehan bintang
-      let totalTuntas = 0;
-      let totalBintang = 0;
-      filteredItems.forEach(({ p }) => {
-        const sc = terbaikMap[p.id_paket];
-        if (sc !== undefined && Number(sc) >= 65) {
-          totalTuntas++;
-          totalBintang += Number(sc) >= 90 ? 3 : (Number(sc) >= 75 ? 2 : 1);
-        }
-      });
+      // Hitung bintang dari Level 1 - 3 (untuk syarat 7/9 bintang membuka Level 4)
+      const lv1 = mapelStore.levels[1] || {};
+      const lv2 = mapelStore.levels[2] || {};
+      const lv3 = mapelStore.levels[3] || {};
+      const lv4 = mapelStore.levels[4] || {};
+
+      const stars123 = (lv1.stars || 0) + (lv2.stars || 0) + (lv3.stars || 0);
+      const totalStarsAll = stars123 + (lv4.stars || 0);
+      const totalTuntas = [lv1, lv2, lv3, lv4].filter(x => (x.stars || 0) >= 1).length;
 
       const summaryHtml = `
         <div class="quest-summary-bar">
-          <span class="badge badge-success">🏁 Tuntas: ${totalTuntas} / ${filteredItems.length} Level</span>
-          <span class="badge badge-warning">⭐ Bintang Terkumpul: ${totalBintang} / ${filteredItems.length * 3}</span>
+          <span class="badge badge-info">🗺️ Peta ${escapeHtml(mapelKey)}</span>
+          <span class="badge badge-success">🏁 Tuntas: ${totalTuntas} / 4 Zona</span>
+          <span class="badge badge-warning">⭐ Bintang Zona 1–3: ${stars123} / 9 (Syarat Boss: 7/9)</span>
+          <span class="badge badge-neutral">⚡ XP Usaha: ${mapelStore.xpUsaha || 0} • 🏆 XP Tuntas: ${mapelStore.xpTuntas || 0}</span>
         </div>
       `;
 
-      const jalurUnlockedState = { LIT: true, NUM: true, OTHER: true };
+      const nodesHtml = QUEST_ZONA_CONFIG.map((cfg, idx) => {
+        const soalDiLevel = bankSoalMapel.filter(s => Number(s.level || 1) === cfg.level);
+        const lvData = mapelStore.levels[cfg.level] || {};
+        const stars = Number(lvData.stars || 0);
+        const bestPts = lvData.bestPoints || 0;
+        const isPassed = stars >= 1;
 
-      const nodesHtml = filteredItems.map(({ p, idx }, stepIdx) => {
-        const mUpper = String(p.mapel || '').toUpperCase();
-        const jalurKey = mUpper.includes('LIT') ? 'LIT' : (mUpper.includes('NUM') ? 'NUM' : 'OTHER');
-        const bestScore = terbaikMap[p.id_paket];
-        const isPassed = bestScore !== undefined && Number(bestScore) >= 65;
-        const isUnlocked = isGuruMode || jalurUnlockedState[jalurKey];
-
-        jalurUnlockedState[jalurKey] = isPassed;
+        // Logika buka gembok tiap zona
+        let isUnlocked = false;
+        let lockReason = 'Terkunci';
+        if (isGuruMode || cfg.level === 1) {
+          isUnlocked = true;
+        } else if (cfg.level === 2) {
+          isUnlocked = (lv1.stars || 0) >= 1;
+          lockReason = 'Tuntaskan Zona 1 (Min. ⭐1)';
+        } else if (cfg.level === 3) {
+          isUnlocked = ((lv2.stars || 0) >= 1) || Boolean(mapelStore.fastTrackUnlocked);
+          lockReason = 'Tuntaskan Zona 2 atau Fast-Track Zona 1 (⭐⭐⭐)';
+        } else if (cfg.level === 4) {
+          isUnlocked = stars123 >= 7;
+          lockReason = `Kumpulkan ${stars123}/7 Bintang di Zona 1–3`;
+        }
 
         const nodeClass = isPassed ? 'completed' : (isUnlocked ? 'unlocked' : 'locked');
-        const iconText = isPassed ? '✓' : (isUnlocked ? (p.urutan_level || (stepIdx + 1)) : '🔒');
-        const statusText = isPassed
-          ? `<span class="badge badge-success">Tuntas • Terbaik: ${bestScore}</span>`
+        const iconText = isPassed ? '✓' : (isUnlocked ? (cfg.level === 4 ? '👑' : cfg.level) : '🔒');
+        const statusBadge = isPassed
+          ? `<span class="badge badge-success">Tuntas • Terbaik: ${bestPts} Poin</span>`
           : (isUnlocked
-              ? (bestScore !== undefined
-                  ? `<span class="badge badge-warning">Terbaik: ${bestScore} (Target ≥ 65)</span>`
-                  : `<span class="badge badge-info">Siap Dikerjakan</span>`)
-              : `<span class="badge badge-neutral">Terkunci</span>`);
+              ? `<span class="badge badge-info">Siap Ditantang</span>`
+              : `<span class="badge badge-neutral">${escapeHtml(lockReason)}</span>`);
 
-        const connectorHtml = stepIdx > 0
+        const connectorHtml = idx > 0
           ? `<div class="quest-connector ${isUnlocked ? 'active' : ''}"></div>`
           : '';
+
+        const jmlTampil = soalDiLevel.length > cfg.quota ? cfg.quota : soalDiLevel.length;
 
         return `
           ${connectorHtml}
@@ -6444,19 +6684,22 @@
               <div class="quest-badge-circle">${iconText}</div>
               <div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:4px;">
-                  <span class="badge badge-info">${escapeHtml(p.mapel)}</span>
-                  ${statusText}
+                  <span class="badge ${cfg.level === 4 ? 'badge-danger' : 'badge-info'}">LEVEL ${cfg.level}</span>
+                  ${statusBadge}
                 </div>
-                <div style="font-size:15.5px; font-weight:800; color:var(--text);">${escapeHtml(p.judul)}</div>
-                <div style="font-size:12.5px; color:var(--text-soft);">${p.jumlah_soal} Soal • ${p.durasi_menit} Menit • Acak Soal &amp; Opsi</div>
-                ${isPassed ? getQuestStarsHtml(bestScore) : ''}
+                <div style="font-size:15.5px; font-weight:800; color:var(--text);">${escapeHtml(cfg.nama)}</div>
+                <div style="font-size:12.5px; color:var(--text-soft);">
+                  ${jmlTampil} Soal (Bank: ${soalDiLevel.length}) • ${cfg.menit} Menit • ${cfg.nyawa === 1 ? '❤️ 1 Nyawa (Sudden Death)' : '❤️❤️❤️ 3 Nyawa'} • +${cfg.poinPerSoal} Poin/Soal
+                </div>
+                ${isPassed ? getQuestStarsHtml(stars) : ''}
               </div>
             </div>
-            <div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              ${(cfg.level === 4 && isPassed) ? `<button type="button" class="btn btn-warning btn-sm" onclick="bukaKartuApresiasiQuest('${mapelKey}')">🏅 Kartu Apresiasi</button>` : ''}
               <button type="button" class="btn ${isPassed ? 'btn-outline' : 'btn-primary'} btn-sm"
-                onclick="mulaiPaketCBT(${idx})"
-                ${(!isUnlocked || p.jumlah_soal === 0) ? 'disabled' : ''}>
-                ${!isUnlocked ? 'Terkunci' : (isPassed ? 'Main Ulang' : 'Mulai Level')}
+                onclick="mulaiQuestZona('${mapelKey}', ${cfg.level})"
+                ${(!isUnlocked || soalDiLevel.length === 0) ? 'disabled' : ''}>
+                ${!isUnlocked ? 'Terkunci' : (isPassed ? 'Main Ulang' : 'Mulai Zona')}
               </button>
             </div>
           </div>
@@ -6464,6 +6707,393 @@
       }).join('');
 
       container.innerHTML = summaryHtml + nodesHtml;
+      renderQuestLeaderboard();
+    }
+
+    function renderQuestLeaderboard() {
+      const box = document.getElementById('questLeaderboardBox');
+      if (!box) return;
+      const store = getQuestProgressStore();
+      const lit = store.LITERASI || { xpUsaha: 0, xpTuntas: 0 };
+      const num = store.NUMERASI || { xpUsaha: 0, xpTuntas: 0 };
+      const totalUsaha = (lit.xpUsaha || 0) + (num.xpUsaha || 0);
+      const totalTuntas = (lit.xpTuntas || 0) + (num.xpTuntas || 0);
+      const namaUser = (appState.portalUser && appState.portalUser.nama) || 'Siswa';
+
+      box.innerHTML = `
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:12px; padding:14px;">
+            <div style="font-size:13px; font-weight:800; color:#0F172A; margin-bottom:6px;">🔥 Papan Ketekunan (XP Usaha)</div>
+            <p style="font-size:12px; color:#475569; margin-bottom:8px;">Setiap percobaan zona tetap menambah XP Usaha sebagai apresiasi proses belajar.</p>
+            <div style="font-size:14px; font-weight:700; color:#0369A1;">${escapeHtml(namaUser)}: ${totalUsaha} XP Usaha</div>
+          </div>
+          <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:12px; padding:14px;">
+            <div style="font-size:13px; font-weight:800; color:#92400E; margin-bottom:6px;">👑 Papan Kehormatan (XP Tuntas)</div>
+            <p style="font-size:12px; color:#78350F; margin-bottom:8px;">Diperoleh dari ketuntasan bintang tiap zona dan penaklukan Boss Stage.</p>
+            <div style="font-size:14px; font-weight:700; color:#B45309;">${escapeHtml(namaUser)}: ${totalTuntas} XP Tuntas</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function mulaiQuestZona(mapelKey, levelNum) {
+      const cfg = QUEST_ZONA_CONFIG.find(z => z.level === Number(levelNum));
+      if (!cfg) return;
+
+      const todayIso = getTodayLocalIso();
+      const matchingPakets = (appState.cbtPaketList || []).filter(p => {
+        const j = String(p.jenis_paket || '').trim().toUpperCase();
+        if (j !== 'QUEST_MAP') return false;
+        const tglTayang = normalizeIsoDateOnly(p.tanggal_tayang);
+        if (tglTayang && tglTayang > todayIso) return false;
+        const m = String(p.mapel || '').toUpperCase();
+        return mapelKey === 'LITERASI' ? m.includes('LIT') : m.includes('NUM');
+      });
+
+      let pool = [];
+      let parentPaketId = `QUEST-${mapelKey.slice(0, 3)}-01`;
+      matchingPakets.forEach(pkt => {
+        parentPaketId = pkt.id_paket;
+        (pkt.soal || []).forEach(s => {
+          if (Number(s.level || 1) === cfg.level) {
+            pool.push({ ...s });
+          }
+        });
+      });
+
+      if (!pool.length) {
+        alert('Soal untuk zona ini belum tersedia.');
+        return;
+      }
+
+      // Acak soal dan ambil sesuai kuota jika bank soal lebih banyak dari kuota
+      pool.sort(() => Math.random() - 0.5);
+      const selectedSoal = pool.length > cfg.quota ? pool.slice(0, cfg.quota) : pool;
+      selectedSoal.forEach((s, i) => { s.no = i + 1; });
+
+      // Siapkan state sesi Quest
+      appState.questSession = {
+        active: true,
+        mapelKey,
+        level: cfg.level,
+        zonaNama: cfg.nama,
+        parentPaketId,
+        lives: cfg.nyawa,
+        maxLives: cfg.nyawa,
+        points: 0,
+        combo: 0,
+        poinPerSoal: cfg.poinPerSoal,
+        evaluated: {},      // idx -> { isCorrect, pointsEarned, usedHint }
+        hintUsed: {},       // idx -> true
+        questionShownAt: {},// idx -> timestamp ms (untuk Reading Cooldown 5 dtk & deteksi < 3 dtk)
+        tebusUsed: false    // maks 1x tebus nyawa per sesi di Level 1 & 2
+      };
+
+      // Bentuk paket virtual agar kompatibel dengan mesin CBT & simpan hasil ke server
+      const virtualPaket = {
+        id_paket: `${parentPaketId}-LV${cfg.level}`,
+        judul: `${mapelKey} • Level ${cfg.level}: ${cfg.nama}`,
+        mapel: mapelKey,
+        durasi_menit: cfg.menit,
+        jenis_paket: 'QUEST_MAP',
+        jumlah_soal: selectedSoal.length,
+        soal: selectedSoal
+      };
+
+      appState.cbtActivePaket = virtualPaket;
+      appState.cbtCurrentIdx = 0;
+      appState.cbtAnswers = {};
+      appState.cbtFlagged = {};
+      appState.cbtViolations = 0;
+      appState.cbtStartTimestamp = Date.now();
+      appState.cbtSecondsLeft = cfg.menit * 60;
+      appState.cbtEndTimestamp = appState.cbtStartTimestamp + (appState.cbtSecondsLeft * 1000);
+
+      document.getElementById('cbtLobbyWrapper').style.display = 'none';
+      document.getElementById('cbtResultWrapper').style.display = 'none';
+      document.getElementById('cbtExamWrapper').style.display = 'block';
+      document.getElementById('cbtExamTitle').textContent = virtualPaket.judul;
+
+      const hud = document.getElementById('questExamHud');
+      if (hud) hud.style.display = 'flex';
+      updateQuestHudUI();
+
+      if (appState.cbtTimerInterval) clearInterval(appState.cbtTimerInterval);
+      updateCbtTimerDisplay();
+      appState.cbtTimerInterval = setInterval(() => {
+        const sisa = Math.max(0, Math.ceil((appState.cbtEndTimestamp - Date.now()) / 1000));
+        appState.cbtSecondsLeft = sisa;
+        updateCbtTimerDisplay();
+        if (sisa <= 0) {
+          clearInterval(appState.cbtTimerInterval);
+          selesaiUjianCBT(true);
+        }
+      }, 500);
+
+      renderCbtQuestion();
+    }
+
+    function updateQuestHudUI() {
+      const qs = appState.questSession;
+      const hud = document.getElementById('questExamHud');
+      if (!hud) return;
+      if (!qs || !qs.active) {
+        hud.style.display = 'none';
+        return;
+      }
+      hud.style.display = 'flex';
+      const hearts = qs.lives > 0 ? '❤️'.repeat(qs.lives) : '💔';
+      document.getElementById('questHudLives').textContent = `${hearts} ${qs.lives} Nyawa`;
+      document.getElementById('questHudPoints').textContent = `⭐ ${qs.points} Poin`;
+
+      const comboEl = document.getElementById('questHudCombo');
+      if (qs.combo >= 3) {
+        comboEl.textContent = `🔥 ON FIRE! (${qs.combo}x)`;
+        comboEl.classList.add('on-fire');
+      } else {
+        comboEl.textContent = `🔥 Kombo: ${qs.combo}`;
+        comboEl.classList.remove('on-fire');
+      }
+
+      const idx = appState.cbtCurrentIdx;
+      const soal = appState.cbtActivePaket && appState.cbtActivePaket.soal[idx];
+      const btnHint = document.getElementById('btnUseQuestHint');
+      if (btnHint) {
+        const alreadyUsed = Boolean(qs.hintUsed[idx]);
+        const hasHint = soal && Boolean(soal.hint);
+        btnHint.disabled = alreadyUsed || !hasHint || Boolean(qs.evaluated[idx]);
+        btnHint.textContent = alreadyUsed ? '💡 Hint Terbuka' : (hasHint ? '💡 Gunakan Hint (-5 Poin)' : '💡 Tidak Ada Hint');
+      }
+    }
+
+    function gunakanQuestHint() {
+      const qs = appState.questSession;
+      if (!qs || !qs.active) return;
+      const idx = appState.cbtCurrentIdx;
+      const soal = appState.cbtActivePaket.soal[idx];
+      if (!soal || !soal.hint || qs.hintUsed[idx]) return;
+
+      qs.hintUsed[idx] = true;
+      qs.points = Math.max(0, qs.points - 5);
+      updateQuestHudUI();
+      renderCbtQuestion();
+    }
+
+    function cekJawabanQuestInstant(idx) {
+      const qs = appState.questSession;
+      if (!qs || !qs.active || qs.evaluated[idx]) return;
+
+      const soal = appState.cbtActivePaket.soal[idx];
+      const ans = String(appState.cbtAnswers[idx] || '').trim().toUpperCase();
+      if (!ans) {
+        alert('Pilih jawaban terlebih dahulu sebelum mengunci jawaban!');
+        return;
+      }
+
+      // Deteksi anti asal klik (< 3 detik)
+      const shownAt = qs.questionShownAt[idx] || Date.now();
+      const elapsedSec = (Date.now() - shownAt) / 1000;
+      if (elapsedSec < 3 && (soal.stimulus || soal.gambar_url)) {
+        alert('⚠️ Terlalu terburu-buru! Baca stimulus dan analisis soal minimal 3 detik sebelum menjawab.');
+        return;
+      }
+
+      const kunci = String(soal.kunci || '').trim().toUpperCase();
+      const normAns = ans.split(',').map(x => x.trim()).filter(Boolean).sort().join(',');
+      const normKunci = kunci.split(',').map(x => x.trim()).filter(Boolean).sort().join(',');
+      const isCorrect = normAns === normKunci;
+
+      if (isCorrect) {
+        qs.combo += 1;
+        let earned = qs.poinPerSoal;
+        let bonusCombo = 0;
+        if (qs.combo > 0 && qs.combo % 3 === 0) {
+          bonusCombo = 15; // Bonus On Fire tiap 3 benar beruntun
+        }
+        qs.points += (earned + bonusCombo);
+        qs.evaluated[idx] = { isCorrect: true, pointsEarned: earned + bonusCombo, bonusCombo };
+      } else {
+        qs.combo = 0;
+        qs.lives = Math.max(0, qs.lives - 1);
+        qs.evaluated[idx] = { isCorrect: false, pointsEarned: 0 };
+      }
+
+      updateQuestHudUI();
+      renderCbtQuestion();
+
+      // Cek jika nyawa habis (0)
+      if (qs.lives <= 0) {
+        if ((qs.level === 1 || qs.level === 2) && !qs.tebusUsed) {
+          tampilkanModalTebusNyawa();
+        } else {
+          setTimeout(() => {
+            alert(qs.level === 4
+              ? '💀 Sudden Death! Nyawa habis di Boss Stage. XP Usaha tetap dicatat!'
+              : '💔 Nyawa habis! Sesi zona diakhiri.');
+            selesaiUjianCBT(true);
+          }, 900);
+        }
+      }
+    }
+
+    function tampilkanModalTebusNyawa() {
+      const modal = document.getElementById('questInteractiveModal');
+      const body = document.getElementById('questInteractiveModalBody');
+      if (!modal || !body) return;
+
+      // Ambil 1 soal mudah acak dari bank soal mapel untuk Soal Tebus Nyawa
+      const a = Math.floor(Math.random() * 15) + 12;
+      const b = Math.floor(Math.random() * 14) + 11;
+      const benar = a + b;
+
+      body.innerHTML = `
+        <div style="text-align:center;">
+          <span class="badge badge-danger" style="margin-bottom:8px;">💔 NYAWA HABIS!</span>
+          <h3 style="font-size:18px; font-weight:800; margin-bottom:6px;">Kesempatan Soal Tebus Nyawa (Level 1 &amp; 2)</h3>
+          <p style="font-size:13px; color:#475569; margin-bottom:14px;">Jawab tantangan kilat berikut dengan benar untuk memulihkan <strong>+1 Nyawa (❤️)</strong> dan melanjutkan petualangan!</p>
+          <div style="background:#F1F5F9; padding:14px; border-radius:10px; font-size:16px; font-weight:800; margin-bottom:14px;">
+            Berapakah hasil dari ${a} + ${b} ?
+          </div>
+          <input type="number" id="inputTebusNyawa" class="form-control" placeholder="Ketik jawaban angka..." style="text-align:center; font-size:16px; font-weight:700; margin-bottom:14px;" />
+          <div style="display:flex; gap:10px; justify-content:center;">
+            <button type="button" class="btn btn-outline" onclick="tutupModalTebusDanSelesai()">Menyerah</button>
+            <button type="button" class="btn btn-primary" onclick="prosesTebusNyawa(${benar})">Tebus Nyawa Sekarang</button>
+          </div>
+        </div>
+      `;
+      modal.style.display = 'flex';
+    }
+
+    function tutupModalTebusDanSelesai() {
+      document.getElementById('questInteractiveModal').style.display = 'none';
+      selesaiUjianCBT(true);
+    }
+
+    function prosesTebusNyawa(jawabanBenar) {
+      const val = Number(document.getElementById('inputTebusNyawa').value);
+      document.getElementById('questInteractiveModal').style.display = 'none';
+      const qs = appState.questSession;
+      if (!qs) return;
+      qs.tebusUsed = true;
+
+      if (val === jawabanBenar) {
+        qs.lives = 1;
+        updateQuestHudUI();
+        alert('❤️ Berhasil! +1 Nyawa dipulihkan. Lanjutkan sisa soal dengan hati-hati!');
+      } else {
+        alert('❌ Jawaban tebus nyawa kurang tepat. Sesi zona berakhir.');
+        selesaiUjianCBT(true);
+      }
+    }
+
+    function finalisasiHasilQuestSelesai() {
+      const qs = appState.questSession;
+      if (!qs || !qs.active) return;
+
+      const paket = appState.cbtActivePaket;
+      const totalSoal = paket.soal.length;
+      let jmlBenar = 0;
+      paket.soal.forEach((s, idx) => {
+        const ans = String(appState.cbtAnswers[idx] || '').trim().toUpperCase().split(',').filter(Boolean).sort().join(',');
+        const knc = String(s.kunci || '').trim().toUpperCase().split(',').filter(Boolean).sort().join(',');
+        if (ans && ans === knc) jmlBenar++;
+      });
+
+      // Bonus sisa nyawa (+10 per nyawa) jika tidak gugur di Boss Stage
+      const bonusNyawa = (qs.level === 4 && qs.lives <= 0) ? 0 : (qs.lives * 10);
+      const totalPoinAkhir = qs.points + bonusNyawa;
+
+      // Hitung bintang (0 - 3)
+      const rasio = totalSoal > 0 ? (jmlBenar / totalSoal) : 0;
+      let stars = 0;
+      if (qs.level === 4 && qs.lives <= 0) {
+        stars = 0; // Sudden death gagal menaklukkan Boss Stage
+      } else if (rasio >= 0.99) {
+        stars = 3;
+      } else if (rasio >= 0.75) {
+        stars = 2;
+      } else if (rasio >= 0.60) {
+        stars = 1;
+      }
+
+      // Hitung XP Usaha & XP Tuntas
+      const xpUsahaDidapat = Math.max(15, jmlBenar * 10);
+      const xpTuntasDidapat = stars * 25 + (qs.level === 4 && stars >= 1 ? 100 : 0);
+
+      const store = getQuestProgressStore();
+      if (!store[qs.mapelKey]) {
+        store[qs.mapelKey] = { levels: {}, fastTrackUnlocked: false, xpUsaha: 0, xpTuntas: 0 };
+      }
+      const mStore = store[qs.mapelKey];
+      mStore.xpUsaha = (mStore.xpUsaha || 0) + xpUsahaDidapat;
+      mStore.xpTuntas = (mStore.xpTuntas || 0) + xpTuntasDidapat;
+
+      const prevLv = mStore.levels[qs.level] || { stars: 0, bestPoints: 0 };
+      mStore.levels[qs.level] = {
+        stars: Math.max(prevLv.stars || 0, stars),
+        bestPoints: Math.max(prevLv.bestPoints || 0, totalPoinAkhir)
+      };
+
+      // Cek Fast-Track jika Level 1 lulus sempurna 3 bintang
+      const offerFastTrack = (qs.level === 1 && stars === 3 && !mStore.fastTrackUnlocked);
+      if (offerFastTrack) {
+        mStore.fastTrackUnlocked = true;
+      }
+
+      saveQuestProgressStore(store);
+
+      // Tampilkan Pop-up Fast-Track atau Kartu Apresiasi Level 4
+      if (offerFastTrack) {
+        const modal = document.getElementById('questInteractiveModal');
+        const body = document.getElementById('questInteractiveModalBody');
+        body.innerHTML = `
+          <div style="text-align:center;">
+            <div style="font-size:38px; margin-bottom:6px;">🚀⭐⭐⭐</div>
+            <h3 style="font-size:19px; font-weight:800; color:#0F172A; margin-bottom:8px;">Lulus Sempurna! Jalur Fast-Track Terbuka!</h3>
+            <p style="font-size:13.5px; color:#475569; margin-bottom:16px;">
+              Hebat! Kamu meraih <strong>3 Bintang Sempurna</strong> di Zona Fondasi. Jalur <strong>Fast-Track ke Level 3 (Zona Penalaran HOTS)</strong> telah dibuka!
+            </p>
+            <button type="button" class="btn btn-primary" onclick="document.getElementById('questInteractiveModal').style.display='none'">Siap Lanjut Petualangan!</button>
+          </div>
+        `;
+        modal.style.display = 'flex';
+      } else if (qs.level === 4 && stars >= 1) {
+        bukaKartuApresiasiQuest(qs.mapelKey);
+      }
+
+      appState.questSession = null;
+      const hud = document.getElementById('questExamHud');
+      if (hud) hud.style.display = 'none';
+    }
+
+    function bukaKartuApresiasiQuest(mapelKey) {
+      const modal = document.getElementById('questInteractiveModal');
+      const body = document.getElementById('questInteractiveModalBody');
+      if (!modal || !body) return;
+
+      const user = appState.portalUser || {};
+      const store = getQuestProgressStore()[mapelKey] || {};
+      const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+
+      body.innerHTML = `
+        <div class="apresiasi-card-box" id="kartuApresiasiPrintable">
+          <div style="font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:#FDE68A; font-weight:700;">SMP AL-IRSYAD SURABAYA • PORTAL TKA</div>
+          <div style="font-size:36px; margin:8px 0;">🏆👑🎖️</div>
+          <h3 style="font-size:19px; font-weight:800; margin-bottom:4px;">SERTIFIKAT PENAKLUK BOSS STAGE</h3>
+          <p style="font-size:12.5px; color:#D1FAE5; margin-bottom:14px;">Jalur Kompetensi: <strong>${escapeHtml(mapelKey)} (Zona Paripurna)</strong></p>
+          <div style="background:rgba(255,255,255,0.12); border-radius:10px; padding:12px; margin-bottom:14px;">
+            <div style="font-size:17px; font-weight:800; color:#FBBF24;">${escapeHtml(user.nama || 'Siswa Hebat')}</div>
+            <div style="font-size:12px; color:#E2E8F0;">NIS: ${escapeHtml(user.nis || '-')} • Kelas: ${escapeHtml(user.rombel || '-')}</div>
+            <div style="font-size:12.5px; margin-top:6px; color:#FFFFFF;">⚡ ${store.xpUsaha || 0} XP Usaha • 🏆 ${store.xpTuntas || 0} XP Tuntas</div>
+          </div>
+          <div style="font-size:11px; color:#A7F3D0;">Diterbitkan pada ${tgl} • Bagikan pencapaian ini kepada Orang Tua!</div>
+        </div>
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:14px;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('questInteractiveModal').style.display='none'">Tutup</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Cetak / Simpan PDF</button>
+        </div>
+      `;
+      modal.style.display = 'flex';
     }
 
     function kumpulkanButirSoalSalahSiswa() {
