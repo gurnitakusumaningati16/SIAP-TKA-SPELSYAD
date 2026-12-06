@@ -3889,28 +3889,32 @@
     }
 
     function switchTab(tabName) {
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
-      });
-      document.querySelectorAll('.tab-panel').forEach(panel => {
-        panel.classList.remove('active');
-      });
-      const target = document.getElementById(`tab-${tabName}`);
-      if (target) target.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+  });
+  document.querySelectorAll('.tab-panel').forEach(panel => {
+    panel.classList.remove('active');
+  });
+  const target = document.getElementById(`tab-${tabName}`);
+  if (target) target.classList.add('active');
 
-      if (tabName === 'laporan' && appState.portalUser && appState.portalUser.role === 'siswa') {
-        const s = appState.portalUser.siswa;
-        if (document.getElementById('hasilLaporanWrapper').style.display !== 'block') {
-          fetchLaporanSiswa(s.nis, s.nisn, true);
-        }
-      }
-
-      if (tabName === 'latihan') {
-        checkSavedCbtHistoryBanner();
-        loadPaketLatihan();
-        renderStudentBadgesUI();
-      }
+  if (tabName === 'laporan' && appState.portalUser && appState.portalUser.role === 'siswa') {
+    const s = appState.portalUser.siswa;
+    if (document.getElementById('hasilLaporanWrapper').style.display !== 'block') {
+      fetchLaporanSiswa(s.nis, s.nisn, true);
     }
+  }
+
+  if (tabName === 'latihan') {
+    checkSavedCbtHistoryBanner();
+    loadPaketLatihan();
+    renderStudentBadgesUI();
+  }
+
+  if (tabName === 'guru') {
+    loadMonitoringGuruData(false);
+  }
+}
 
     /* =====================================================================
        RENDER TAB 1: BERANDA, DASHBOARD KURIKULUM & TIMELINE
@@ -5026,11 +5030,13 @@
         paket: appState.cbtActivePaket,
         currentIdx: appState.cbtCurrentIdx,
         answers: appState.cbtAnswers,
+        flagged: appState.cbtFlagged || {},
         rawWarnings: appState.cbtRawWarnings || 0,
         violations: appState.cbtViolations || 0,
         penaltyUntil: appState.cbtPenaltyUntil || 0,
         startTimestamp: appState.cbtStartTimestamp,
-        endTimestamp: appState.cbtEndTimestamp
+        endTimestamp: appState.cbtEndTimestamp,
+        questSession: appState.questSession || null //
       };
       try {
         localStorage.setItem(CBT_SESSION_STORAGE_KEY, encodeSecureStorage(payload));
@@ -5199,14 +5205,26 @@
         appState.cbtActivePaket = saved.paket;
         appState.cbtCurrentIdx = saved.currentIdx || 0;
         appState.cbtAnswers = saved.answers || {};
+        appState.cbtFlagged = saved.flagged || {};
         appState.cbtRawWarnings = saved.rawWarnings || 0;
         appState.cbtViolations = saved.violations || 0;
         appState.cbtPenaltyUntil = saved.penaltyUntil || 0;
-        if (appState.cbtPenaltyUntil > Date.now()) {
-          showViolationModal('Sanksi penangguhan pengerjaan masih berlangsung.', true);
-        }
+        // Tampilkan wrapper ujian terlebih dahulu agar overlay modal berada di atas konteks layar penuh
+        document.getElementById('cbtLobbyWrapper').style.display = 'none';
+        document.getElementById('cbtResultWrapper').style.display = 'none';
+        document.getElementById('cbtExamWrapper').style.display = 'block';
+
+        
         appState.cbtStartTimestamp = saved.startTimestamp || Date.now();
         appState.cbtEndTimestamp = saved.endTimestamp;
+        appState.questSession = saved.questSession || null;
+        const questHud = document.getElementById('questExamHud');
+        if (appState.questSession && appState.questSession.active) {
+        if (questHud) questHud.style.display = 'flex';
+        if (typeof updateQuestHudUI === 'function') updateQuestHudUI();
+        } else if (questHud) {
+        questHud.style.display = 'none';
+        }
         appState.cbtSecondsLeft = remainingSecs;
 
         switchTab('latihan');
@@ -5220,6 +5238,10 @@
         enableExamLock();
         startTimerCBT();
         renderSoalCBT();
+        if (appState.cbtPenaltyUntil > Date.now()) {
+        // Parameter ke-3 diisi false karena ini lanjutan sanksi aktif, bukan toleransi teknis baru
+        showViolationModal('Sanksi penangguhan pengerjaan masih berlangsung.', true, false);
+        }
         return true;
       } catch (e) {
         return false;
@@ -5281,32 +5303,7 @@
       } catch (e) {}
     }
 
-    function renderDaftarPaketCBT(paketList) {
-      const container = document.getElementById('paketLatihanContainer');
-      appState.cbtPaketList = paketList || [];
-
-      if (!appState.cbtPaketList.length) {
-        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Belum ada paket latihan CBT yang aktif pada periode ini.</div>`;
-        return;
-      }
-
-      container.innerHTML = appState.cbtPaketList.map((p, idx) => `
-        <div class="resource-card">
-          <div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-              <span class="badge badge-info">${escapeHtml(p.mapel)}</span>
-              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${p.durasi_menit} Menit</span>
-            </div>
-            <h3 style="font-size:16px; font-weight:700; margin-bottom:4px;">${escapeHtml(p.judul)}</h3>
-            <p style="font-size:13px; color:var(--text-soft);">Jumlah Butir Soal: <strong>${p.jumlah_soal} Soal</strong></p>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="mulaiPaketCBT(${idx})" ${p.jumlah_soal === 0 ? 'disabled' : ''}>
-            ${p.jumlah_soal > 0 ? 'Mulai Latihan Sekarang' : 'Soal Belum Tersedia'}
-          </button>
-        </div>
-      `).join('');
-    }
-
+    
     async function prefetchPaketLatihan() {
       if (appState.cbtFetching) return;
       appState.cbtFetching = true;
@@ -6323,6 +6320,9 @@
 
     function kembaliKeLobbyCBT() {
       const lastJenis = String((appState.cbtLastResultData && appState.cbtLastResultData.paket && appState.cbtLastResultData.paket.jenis_paket) || '').toUpperCase();
+      appState.questSession = null;
+      const questHud = document.getElementById('questExamHud');
+      if (questHud) questHud.style.display = 'none';
       disableExamLock();
       clearCbtSessionState();
       checkSavedCbtHistoryBanner();
@@ -6471,7 +6471,7 @@
       return j === 'MICRO_DRILL' || j === 'DAILY_STREAK' || j.includes('DAILY') || j.includes('MICRO');
     }
 
-    renderDaftarPaketCBT = function(paketList) {
+    function renderDaftarPaketCBT(paketList) {
       appState.cbtPaketList = paketList || [];
       const container = document.getElementById('paketLatihanContainer');
       const microBox = document.getElementById('microDrillBannerBox');
@@ -6560,8 +6560,12 @@
             </button>
           </div>
         `;
-      }).join('');
-    };
+    }).join('');
+
+    if (typeof renderBannerDuelJikaAda === 'function') {
+    renderBannerDuelJikaAda();
+    }
+  }
 
     function switchCbtSubTab(subName) {
       document.getElementById('pillCbtReguler').classList.toggle('active', subName === 'reguler');
@@ -7325,21 +7329,28 @@
     }
 
     function mulaiSesiLatihanUlangSoalSalah() {
-      const daftarSoal = kumpulkanButirSoalSalahSiswa();
-      if (!daftarSoal.length) return;
+  const daftarSoal = kumpulkanButirSoalSalahSiswa();
+  if (!daftarSoal.length) return;
 
-      const paketRemedial = {
-        id_paket: 'REMEDIAL-PRIBADI',
-        judul: 'Latihan Ulang Soal Salah Pribadi',
-        mapel: 'Campuran Materi Perbaikan',
-        durasi_menit: Math.max(5, daftarSoal.length * 2),
-        jumlah_soal: daftarSoal.length,
-        soal: daftarSoal
-      };
+  // 1. Hapus paket remedial lama agar tidak menumpuk di memori
+  appState.cbtPaketList = appState.cbtPaketList.filter(p => p.id_paket !== 'REMEDIAL-PRIBADI');
 
-      appState.cbtPaketList.push(paketRemedial);
-      mulaiPaketCBT(appState.cbtPaketList.length - 1);
-    }
+  // 2. Deep clone daftar soal agar pengacakan opsi tidak merusak data asli
+  const clonedSoalList = JSON.parse(JSON.stringify(daftarSoal));
+
+  const paketRemedial = {
+    id_paket: 'REMEDIAL-PRIBADI',
+    judul: `Latihan Perbaikan (${clonedSoalList.length} Soal Salah)`,
+    mapel: 'Campuran',
+    jenis_paket: 'Latihan Mandiri',
+    durasi_menit: Math.max(5, clonedSoalList.length * 2),
+    jumlah_soal: clonedSoalList.length,
+    soal: clonedSoalList
+  };
+
+  appState.cbtPaketList.push(paketRemedial);
+  mulaiPaketCBT(appState.cbtPaketList.length - 1);
+}
 
     async function ajukanPembahasanKeGuru(btnEl, idPaket, judulPaket, noSoal, materi, cuplikan) {
       if (btnEl.classList.contains('sent')) return;
@@ -7382,15 +7393,7 @@
     /* =====================================================================
        PENGENDALI TAB KHUSUS GURU / TIM KURIKULUM
        ===================================================================== */
-    const _origSwitchTab = switchTab;
-    switchTab = function(tabName) {
-      _origSwitchTab(tabName);
-      if (tabName === 'guru') {
-        loadMonitoringGuruData(false);
-      }
-    };
-
-    function switchGuruSubTab(subName) {
+        function switchGuruSubTab(subName) {
       ['prioritas', 'request', 'kelas', 'butir'].forEach(key => {
         const cap = key.charAt(0).toUpperCase() + key.slice(1);
         const pill = document.getElementById('guruPill' + cap);
@@ -7546,8 +7549,9 @@
       const stats = { Literasi: {}, Numerasi: {} };
 
       Object.keys(countPaketDikerjakan).forEach(pid => {
-        const pkt = paketMap[pid];
-        if (!pkt || !Array.isArray(pkt.soal)) return;
+      const pkt = paketMap[pid];
+      if (!pkt || !Array.isArray(pkt.soal)) return;
+      if (String(pkt.jenis_paket || '').trim().toUpperCase() === 'QUEST_MAP') return;
 
         const sesiCount = countPaketDikerjakan[pid];
         const mapelRaw = String(pkt.mapel || '').toLowerCase();
@@ -8377,12 +8381,6 @@
     }
 
     cekParameterDuelDariUrl();
-
-    const _origRenderDaftarPaketCBT = renderDaftarPaketCBT;
-    renderDaftarPaketCBT = function(paketList) {
-      _origRenderDaftarPaketCBT(paketList);
-      renderBannerDuelJikaAda();
-    };
 
     const _origRenderHasilCBT = renderHasilDanPembahasanCBT;
     renderHasilDanPembahasanCBT = function(payload, showModal) {
