@@ -6060,6 +6060,224 @@
     function batalKumpulkanCBT() {
       document.getElementById('cbtConfirmSubmitModal').classList.remove('open');
     }
+    
+    function setQuestMapelFilter(mapel) {
+      appState.questSelectedMapel = mapel;
+      renderQuestMapLevels();
+    }
+
+    function renderQuestMapLevels() {
+      const data = getQuestData();
+      const mapelFilter = appState.questSelectedMapel || 'ALL';
+      const filtered = appState.cbtDaftarPaket.filter(p => mapelFilter === 'ALL' || p.mapel === mapelFilter);
+
+      // Update Tab Filter Mapel
+      const tabsEl = document.getElementById('quest-mapel-tabs');
+      if (tabsEl) {
+        const mapelList = ['ALL', ...new Set(appState.cbtDaftarPaket.map(p => p.mapel).filter(Boolean))];
+        tabsEl.innerHTML = mapelList.map(m => `
+          <button onclick="setQuestMapelFilter('${escapeHtml(m)}')"
+            class="px-3.5 py-1.5 rounded-full text-xs font-extrabold transition ${mapelFilter === m ? 'bg-indigo-600 text-white shadow' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'}">
+            ${m === 'ALL' ? 'Semua Mapel' : escapeHtml(m)}
+          </button>
+        `).join('');
+      }
+
+      // Update Statistik Header Quest Map
+      const completedCount = filtered.filter(p => data.completedLevels[p.id_paket]).length;
+      const totalStars = filtered.reduce((acc, p) => acc + (data.completedLevels[p.id_paket]?.stars || 0), 0);
+      const maxStars = filtered.length * 3;
+
+      const progTextEl = document.getElementById('quest-progress-text');
+      const progBarEl = document.getElementById('quest-progress-bar');
+      const starsTextEl = document.getElementById('quest-stars-text');
+      if (progTextEl) progTextEl.textContent = `${completedCount} / ${filtered.length} Level`;
+      if (progBarEl) progBarEl.style.width = `${filtered.length > 0 ? Math.round((completedCount / filtered.length) * 100) : 0}%`;
+      if (starsTextEl) starsTextEl.textContent = `${totalStars} / ${maxStars} Bintang`;
+
+      const container = document.getElementById('quest-levels-container');
+      if (!container) return;
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-12 text-slate-400 font-semibold">Belum ada misi tersedia untuk mata pelajaran ini.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map((paket, idx) => {
+        const prevPaket = idx > 0 ? filtered[idx - 1] : null;
+        const isUnlocked = idx === 0 || Boolean(data.completedLevels[prevPaket.id_paket]) || Boolean(data.completedLevels[paket.id_paket]);
+        const comp = data.completedLevels[paket.id_paket];
+        const stars = comp ? comp.stars : 0;
+
+        const starsHtml = [1, 2, 3].map(s =>
+          `<span class="text-base ${s <= stars ? 'text-amber-400 drop-shadow-sm' : 'text-slate-300'}">★</span>`
+        ).join('');
+
+        return `
+          <div class="relative flex items-center gap-4 p-4 rounded-2xl border-2 transition-all ${
+            isUnlocked
+              ? (comp ? 'bg-emerald-50/60 border-emerald-300 shadow-sm' : 'bg-white border-indigo-400 shadow-md ring-2 ring-indigo-100')
+              : 'bg-slate-100/80 border-slate-200 opacity-75'
+          }">
+            <div class="w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg shrink-0 ${
+              comp ? 'bg-emerald-500 text-white' : (isUnlocked ? 'bg-indigo-600 text-white animate-pulse' : 'bg-slate-300 text-slate-500')
+            }">
+              ${comp ? '✓' : (isUnlocked ? (idx + 1) : '🔒')}
+            </div>
+
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 mb-0.5">
+                <span class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">
+                  Level ${idx + 1} • ${escapeHtml(paket.mapel || 'Umum')}
+                </span>
+                <div class="flex items-center gap-0.5">${starsHtml}</div>
+              </div>
+              <h4 class="font-extrabold text-slate-800 text-sm sm:text-base truncate">${escapeHtml(paket.judul)}</h4>
+              <p class="text-xs text-slate-500">${paket.jumlah_soal || '-'} Soal • ${paket.durasi_menit || 30} Menit ${comp ? `• Skor Terbaik: <strong class="text-emerald-700">${comp.bestScore}</strong>` : ''}</p>
+            </div>
+
+            <div class="shrink-0">
+              ${isUnlocked
+                ? `<button onclick="mulaiSesiCBT('${escapeHtml(paket.id_paket)}', true)" class="px-4 py-2.5 rounded-xl text-xs font-extrabold text-white transition shadow ${comp ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'}">
+                    ${comp ? 'Main Ulang' : 'Mulai Misi'}
+                   </button>`
+                : `<span class="text-xs font-bold text-slate-400 px-3 py-2">Terkunci</span>`
+              }
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateQuestHudUI() {
+      const hud = document.getElementById('cbt-quest-hud');
+      if (!hud) return;
+
+      const qs = appState.questSession;
+      if (!qs || !qs.active) {
+        hud.classList.add('hidden');
+        return;
+      }
+
+      hud.classList.remove('hidden');
+      const heartsEl = document.getElementById('quest-hud-hearts');
+      const hintBtnEl = document.getElementById('quest-hud-hint-btn');
+      const hintCountEl = document.getElementById('quest-hud-hint-count');
+
+      if (heartsEl) {
+        heartsEl.innerHTML = Array.from({ length: qs.maxHearts || 3 }, (_, i) =>
+          `<span class="text-lg transition-transform ${i < qs.hearts ? 'scale-100' : 'opacity-25 grayscale scale-90'}">❤️</span>`
+        ).join('');
+      }
+      if (hintCountEl) hintCountEl.textContent = qs.hintsRemaining;
+      if (hintBtnEl) {
+        hintBtnEl.disabled = qs.hintsRemaining <= 0;
+        hintBtnEl.classList.toggle('opacity-50', qs.hintsRemaining <= 0);
+      }
+    }
+
+    function gunakanQuestHint() {
+      const qs = appState.questSession;
+      if (!qs || !qs.active || qs.hintsRemaining <= 0) return;
+
+      const idx = appState.cbtCurrentIdx;
+      const paket = appState.cbtActivePaket;
+      if (!paket || !paket.soal[idx]) return;
+
+      if (qs.hintedQuestions && qs.hintedQuestions[idx]) {
+        alert('Petunjuk untuk soal ini sudah dibuka.');
+        return;
+      }
+
+      const soal = paket.soal[idx];
+      const hintText = soal.pembahasan
+        ? `Petunjuk: ${String(soal.pembahasan).slice(0, 140)}...`
+        : `Petunjuk: Fokus pada konsep utama materi "${soal.materi || paket.mapel}" dan eliminasi opsi yang paling tidak relevan.`;
+
+      qs.hintsRemaining -= 1;
+      if (!qs.hintedQuestions) qs.hintedQuestions = {};
+      qs.hintedQuestions[idx] = hintText;
+
+      updateQuestHudUI();
+      renderSoalCBT();
+    }
+
+    function tampilkanModalTebusNyawa() {
+      const qs = appState.questSession;
+      if (!qs || !qs.active) return;
+
+      const existing = document.getElementById('quest-revive-modal');
+      if (existing) existing.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'quest-revive-modal';
+      modal.className = 'fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-rose-200 text-center space-y-4">
+          <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-3xl mx-auto">💔</div>
+          <h3 class="text-xl font-black text-slate-800">Nyawa Habis!</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Kamu kehilangan seluruh nyawa pada misi ini. Kamu bisa menebus <strong>+1 Nyawa Tambahan</strong> untuk melanjutkan perjuangan, atau akhiri sesi sekarang.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <button id="btn-quest-revive-yes" class="flex-1 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow">
+              ❤️ Tebus +1 Nyawa
+            </button>
+            <button id="btn-quest-revive-no" class="flex-1 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">
+              Akhiri Misi
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+
+      document.getElementById('btn-quest-revive-yes').onclick = () => {
+        qs.hearts = 1;
+        updateQuestHudUI();
+        modal.remove();
+      };
+      document.getElementById('btn-quest-revive-no').onclick = () => {
+        modal.remove();
+        prosesKumpulkanCBT(true);
+      };
+    }
+
+    function bukaKartuApresiasiQuest() {
+      const data = getQuestData();
+      const student = appState.cbtStudent || getActiveSiswaIdentityForCbt();
+      const totalLevel = appState.cbtDaftarPaket.length;
+      const selesai = Object.keys(data.completedLevels).length;
+      const totalBintang = Object.values(data.completedLevels).reduce((s, item) => s + (item.stars || 0), 0);
+
+      const existing = document.getElementById('quest-certificate-modal');
+      if (existing) existing.remove();
+
+      const modal = document.createElement('div');
+      modal.id = 'quest-certificate-modal';
+      modal.className = 'fixed inset-0 z-[9999] bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4';
+      modal.innerHTML = `
+        <div class="bg-gradient-to-br from-amber-50 via-white to-indigo-50 rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-amber-300 text-center space-y-4">
+          <div class="text-4xl">🏆</div>
+          <div class="text-xs font-black uppercase tracking-widest text-amber-600">Kartu Apresiasi Petualang TKA</div>
+          <h3 class="text-2xl font-black text-slate-800">${escapeHtml(student.nama || 'Siswa Hebat')}</h3>
+          <p class="text-xs text-slate-500 font-semibold">NIS: ${escapeHtml(student.nis || '-')} • Rombel: ${escapeHtml(student.rombel || '-')}</p>
+          <div class="grid grid-cols-2 gap-3 bg-white/80 p-4 rounded-2xl border border-amber-200">
+            <div>
+              <div class="text-2xl font-black text-indigo-600">${selesai} / ${totalLevel}</div>
+              <div class="text-[11px] font-bold text-slate-500">Misi Tuntas</div>
+            </div>
+            <div>
+              <div class="text-2xl font-black text-amber-500">${totalBintang} ★</div>
+              <div class="text-[11px] font-bold text-slate-500">Total Bintang</div>
+            </div>
+          </div>
+          <button onclick="document.getElementById('quest-certificate-modal').remove()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-sm">
+            Tutup Kartu
+          </button>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
 
     function prosesKumpulkanCBT() {
       // Tutup semua kemungkinan modal yang sedang terbuka agar layar hasil bisa diklik
