@@ -4709,14 +4709,21 @@
     }
 
     function enableExamLock() {
-      isExamLockActive = true;
+      isExamLockActive = false; // Tahan pengawasan selama animasi masuk fullscreen
       document.body.classList.add('exam-lock-mode');
       enterFullscreenSafe();
-      setTimeout(syncExamViewportBaseline, 500);
+
+      setTimeout(() => {
+        syncExamViewportBaseline();
+        lastViolationTimestamp = Date.now();
+        isExamLockActive = true; // Aktifkan pengawasan setelah layar penuh stabil
+      }, 650);
     }
 
     function disableExamLock() {
       isExamLockActive = false;
+      examBaseWidth = 0;
+      examBaseHeight = 0;
       document.body.classList.remove('exam-lock-mode');
       document.getElementById('cbtViolationModal').classList.remove('open');
       exitFullscreenSafe();
@@ -7046,7 +7053,9 @@
       appState.cbtCurrentIdx = 0;
       appState.cbtAnswers = {};
       appState.cbtFlagged = {};
+      appState.cbtRawWarnings = 0;      // <--- TAMBAHKAN BARIS INI
       appState.cbtViolations = 0;
+      appState.cbtPenaltyUntil = 0;     // <--- TAMBAHKAN BARIS INI
       appState.cbtStartTimestamp = Date.now();
       appState.cbtSecondsLeft = cfg.menit * 60;
       appState.cbtEndTimestamp = appState.cbtStartTimestamp + (appState.cbtSecondsLeft * 1000);
