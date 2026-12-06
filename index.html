@@ -6995,9 +6995,19 @@
         return;
       }
 
-      pool.sort(() => Math.random() - 0.5);
-      const selectedSoal = pool.length > cfg.quota ? pool.slice(0, cfg.quota) : pool;
-      selectedSoal.forEach((s, i) => { s.no = i + 1; });
+      const shuffledPool = shuffleArray(pool);
+      const pickedSoal = shuffledPool.length > cfg.quota ? shuffledPool.slice(0, cfg.quota) : shuffledPool;
+      const selectedSoal = pickedSoal.map((s, i) => {
+        const soalDenganOpsiAcak = acakOpsiSoalPG({
+          ...s,
+          source_paket_id: s.source_paket_id || parentPaketId,
+          no_soal_asli: s.no || s.no_soal_asli || (i + 1)
+        });
+        return {
+          ...soalDenganOpsiAcak,
+          no: i + 1
+        };
+      });
 
       const ident = getActiveSiswaIdentityForCbt();
       appState.cbtStudent = {
