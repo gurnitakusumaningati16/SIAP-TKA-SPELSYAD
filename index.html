@@ -2162,7 +2162,7 @@
               <div class="card-title">Koleksi Lencana Prestasi &amp; Karakter Ananda</div>
               <div class="card-subtitle">Apresiasi otomatis atas konsistensi belajar, kejujuran ujian, dan peningkatan capaian</div>
             </div>
-            <span class="badge badge-success" id="badgeAchievementCounter">0 / 6 Lencana Diraih</span>
+            <span class="badge badge-success" id="badgeAchievementCounter">0 / 8 Lencana Diraih</span>
           </div>
           <div id="studentBadgesGrid" class="achievement-grid"></div>
         </div>
@@ -3248,6 +3248,17 @@
       const masterToCount = validToScores.filter(v => v >= 85).length;
       const totalMasterCount = masterCbtCount + masterToCount;
 
+      // 6 & 7. Penakluk Peta Literasi & Peta Numerasi (Quest Map)
+      const questLitAch = typeof getQuestMapelAchievement === 'function'
+        ? getQuestMapelAchievement('LITERASI')
+        : { totalPaket: 0, completedCount: 0 };
+      const questNumAch = typeof getQuestMapelAchievement === 'function'
+        ? getQuestMapelAchievement('NUMERASI')
+        : { totalPaket: 0, completedCount: 0 };
+
+      const litTamat = questLitAch.totalPaket > 0 && questLitAch.completedCount === questLitAch.totalPaket;
+      const numTamat = questNumAch.totalPaket > 0 && questNumAch.completedCount === questNumAch.totalPaket;
+
       return [
         {
           id: 'konsisten',
@@ -3308,6 +3319,30 @@
           syarat: totalMasterCount > 0
             ? `Koleksi x${totalMasterCount}! Meraih capaian skor unggul (≥ 85) pada ${totalMasterCount} sesi evaluasi.`
             : 'Raih nilai minimal 85 pada paket latihan CBT maupun pelaksanaan Try Out resmi.'
+        },
+        {
+          id: 'quest_literasi',
+          icon: '📖',
+          nama: 'Penakluk Peta Literasi',
+          count: questLitAch.completedCount,
+          unlocked: questLitAch.completedCount > 0,
+          syarat: questLitAch.totalPaket === 0
+            ? 'Paket petualangan Quest Map Literasi belum dirilis.'
+            : (litTamat
+              ? `Tamat Sempurna! Seluruh ${questLitAch.totalPaket} paket Quest Map Literasi (Level 1–4) telah ditaklukkan.`
+              : `Tamatkan paket petualangan Quest Map Literasi (Progres: ${questLitAch.completedCount}/${questLitAch.totalPaket} paket selesai).`)
+        },
+        {
+          id: 'quest_numerasi',
+          icon: '🧭',
+          nama: 'Penakluk Peta Numerasi',
+          count: questNumAch.completedCount,
+          unlocked: questNumAch.completedCount > 0,
+          syarat: questNumAch.totalPaket === 0
+            ? 'Paket petualangan Quest Map Numerasi belum dirilis.'
+            : (numTamat
+              ? `Tamat Sempurna! Seluruh ${questNumAch.totalPaket} paket Quest Map Numerasi (Level 1–4) telah ditaklukkan.`
+              : `Tamatkan paket petualangan Quest Map Numerasi (Progres: ${questNumAch.completedCount}/${questNumAch.totalPaket} paket selesai).`)
         }
       ];
     }
@@ -3576,7 +3611,7 @@
         ctx.font = '24px sans-serif';
         ctx.fillText('Sedang menempuh misi latihan perdana TKA', W / 2, 940);
       } else {
-        const shown = badges.slice(0, 4);
+        const shown = badges.slice(0, 5);
         shown.forEach((b, idx) => {
           const yPos = 935 + (idx * 54);
           ctx.fillStyle = '#FFFFFF';
@@ -5344,6 +5379,7 @@
             document.getElementById('cbtLoader').style.display = 'none';
             document.getElementById('cbtLobbyWrapper').style.display = 'block';
             renderDaftarPaketCBT(freshPaket);
+            renderStudentBadgesUI();
           }
         }
       } catch (e) {
@@ -5412,6 +5448,7 @@
         if (!isExamOpen && !isResultOpen) {
           lobby.style.display = 'block';
           renderDaftarPaketCBT(freshPaket);
+          renderStudentBadgesUI();
         }
 
         if (freshPaket.length > 0) {
