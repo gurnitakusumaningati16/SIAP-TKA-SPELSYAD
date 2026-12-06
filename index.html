@@ -5796,6 +5796,7 @@
         // 3. Tombol Kunci Jawaban Seketika atau Pembahasan Langsung
         if (!evalData) {
           const lockBtnHtml = `
+            <div id="questInlineWarningBox" style="display:none; margin-top:12px; padding:10px 14px; border-radius:10px; background:#FEF2F2; border:1.5px solid #FCA5A5; color:#991B1B; font-size:13px; font-weight:700;"></div>
             <div style="margin-top:16px; display:flex; justify-content:flex-end;">
               <button type="button" class="btn btn-primary" onclick="cekJawabanQuestInstant(${idx})" ${sisaCooldown > 0 && soal.stimulus ? 'disabled' : ''}>
                 ${sisaCooldown > 0 && soal.stimulus ? `⏳ Baca Stimulus (${sisaCooldown}d)...` : '🔒 Kunci Jawaban & Cek Hasil'}
@@ -6634,20 +6635,16 @@
 
     function gunakanQuestHint() {
       const qs = appState.questSession;
-      if (!qs || !qs.active) return;
-      const idx = appState.cbtCurrentIdx;
-      const soal = appState.cbtActivePaket.soal[idx];
-
       if (qs.hintUsed[idx]) {
-        alert('Petunjuk untuk soal ini sudah dibuka.');
+        showQuestToastPopup(false, 'Info Hint', 'Petunjuk untuk soal ini sudah dibuka.');
         return;
       }
       if (!soal || !soal.hint) {
-        alert('Maaf, petunjuk (hint) tidak tersedia untuk soal ini.');
+        showQuestToastPopup(false, 'Info Hint', 'Petunjuk (hint) tidak tersedia untuk soal ini.');
         return;
       }
       if (qs.points < 5) {
-        alert('Poin Anda belum cukup (minimal butuh 5 Poin untuk membuka Hint).');
+        showQuestToastPopup(false, 'Poin Belum Cukup', 'Minimal butuh 5 Poin untuk membuka Hint.');
         return;
       }
 
@@ -7075,20 +7072,31 @@
       renderSoalCBT();
     }
 
-    function cekJawabanQuestInstant(idx) {
-      const qs = appState.questSession;
-      if (!qs || !qs.active || qs.evaluated[idx]) return;
+    function tampilkanPeringatanInlineQuest(pesan) {
+      const box = document.getElementById('questInlineWarningBox');
+      if (box) {
+        box.textContent = '⚠️ ' + pesan;
+        box.style.display = 'block';
+        clearTimeout(window._questInlineWarnTimer);
+        window._questInlineWarnTimer = setTimeout(() => {
+          box.style.display = 'none';
+        }, 3500);
+      } else {
+        showQuestToastPopup(false, 'Perhatian', pesan);
+      }
+    }
 
+    function cekJawabanQuestInstant(idx) {
       const soal = appState.cbtActivePaket.soal[idx];
       if (!isSoalTerjawab(idx)) {
-        alert('Pilih jawaban terlebih dahulu sebelum mengunci jawaban!');
+        tampilkanPeringatanInlineQuest('Pilih jawaban terlebih dahulu sebelum mengunci jawaban!');
         return;
       }
 
       const shownAt = qs.questionShownAt[idx] || Date.now();
       const elapsedSec = (Date.now() - shownAt) / 1000;
       if (elapsedSec < 3 && (soal.stimulus || soal.gambar_url)) {
-        alert('⚠️ Terlalu terburu-buru! Baca stimulus dan analisis soal minimal 3 detik sebelum menjawab.');
+        tampilkanPeringatanInlineQuest('Terlalu terburu-buru! Baca stimulus dan analisis soal minimal 3 detik sebelum menjawab.');
         return;
       }
 
