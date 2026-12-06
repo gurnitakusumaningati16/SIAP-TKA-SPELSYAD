@@ -6179,6 +6179,10 @@
       const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
       if (!isGuruMode && student.nis && student.nis !== 'GURU-PREVIEW') {
         const ident = getActiveSiswaIdentityForCbt();
+        const realPaketId = (paket.soal && paket.soal[0] && paket.soal[0].source_paket_id)
+          ? paket.soal[0].source_paket_id
+          : (paket.id_paket || '-');
+
         const qs = new URLSearchParams({
           action: 'simpan_cbt',
           periode: appState.periode || '2026-27',
@@ -6186,7 +6190,7 @@
           nisn: ident.nisn || '',
           nama: ident.nama || student.nama,
           rombel: ident.rombel || '-',
-          id_paket: paket.id_paket || '-',
+          id_paket: realPaketId,
           judul_paket: paket.judul || '-',
           mapel: paket.mapel || '-',
           skor: String(skor),
@@ -6587,7 +6591,7 @@
   ]
 };
 
-    let activeQuestMapelFilter = 'NUMERASI';
+    let activeQuestMapelFilter = 'LITERASI';
     let activeQuestPaketId = null;
 
     function getQuestPaketsByMapel(mapelKey) {
@@ -6635,10 +6639,15 @@
 
     function gunakanQuestHint() {
       const qs = appState.questSession;
+      if (!qs || !qs.active || !appState.cbtActivePaket) return;
+      const idx = appState.cbtCurrentIdx;
+      const soal = appState.cbtActivePaket.soal[idx];
+
       if (qs.hintUsed[idx]) {
         showQuestToastPopup(false, 'Info Hint', 'Petunjuk untuk soal ini sudah dibuka.');
         return;
       }
+
       if (!soal || !soal.hint) {
         showQuestToastPopup(false, 'Info Hint', 'Petunjuk (hint) tidak tersedia untuk soal ini.');
         return;
@@ -7087,6 +7096,9 @@
     }
 
     function cekJawabanQuestInstant(idx) {
+      const qs = appState.questSession;
+      if (!qs || !qs.active || !appState.cbtActivePaket) return;
+
       const soal = appState.cbtActivePaket.soal[idx];
       if (!isSoalTerjawab(idx)) {
         tampilkanPeringatanInlineQuest('Pilih jawaban terlebih dahulu sebelum mengunci jawaban!');
