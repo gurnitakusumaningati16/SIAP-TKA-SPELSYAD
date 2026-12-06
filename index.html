@@ -6374,8 +6374,7 @@
         const data = await res.json();
         if (data.status !== 'ok') return;
 
-        appState.siswaProgress = data;
-        renderStudentBadgesUI();
+        
         appState.siswaProgress = data;
         renderStudentBadgesUI();
         renderStudentXpRankUI(); // <--- TAMBAHKAN BARIS INI
