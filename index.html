@@ -6558,7 +6558,7 @@
       if (subName === 'salah') renderPanelLatihanUlangSoalSalah();
     }
     
-    const QUEST_ZONA_CONFIG = {
+    const QUEST_ZONA_BY_MAPEL = {
   LITERASI: [
     { level: 1, icon: '🚀', nama: 'Pos 1: Stasiun Peluncuran (Orbit Awal)', quota: 4, menit: 3, nyawa: 3, poinPerSoal: 10, desc: '4–5 Soal • 3 Menit • ❤️❤️❤️ (3 Nyawa)' },
     { level: 2, icon: '☄️', nama: 'Pos 2: Sabuk Asteroid (Taktik & Analisis)', quota: 5, menit: 5, nyawa: 3, poinPerSoal: 20, desc: '5 Soal • 5 Menit • ❤️❤️❤️ (3 Nyawa)' },
@@ -6672,7 +6672,8 @@ function bukaKartuApresiasiQuest(mapelKey) {
 function renderQuestMapLevels() {
   const container = document.getElementById('questMapContainer');
   const badgeCount = document.getElementById('countQuestLevelBadge');
-  if (badgeCount) badgeCount.textContent = QUEST_ZONA_CONFIG.length;
+  const zonaList = QUEST_ZONA_BY_MAPEL[activeQuestMapelFilter] || [];
+  if (badgeCount) badgeCount.textContent = zonaList.length;
   if (!container) return;
 
   const store = getQuestProgressStore();
@@ -6689,7 +6690,7 @@ function renderQuestMapLevels() {
     </div>
   `;
 
-  QUEST_ZONA_CONFIG.forEach((cfg, idx) => {
+  zonaList.forEach((cfg, idx) => {
     const lvData = mStore.levels[cfg.level] || { stars: 0, bestPoints: 0 };
     const starsEarned = lvData.stars || 0;
 
@@ -6723,7 +6724,7 @@ function renderQuestMapLevels() {
       </div>
     `;
 
-    if (idx < QUEST_ZONA_CONFIG.length - 1) {
+    if (idx < zonaList.length - 1) {
       html += `<div class="quest-connector ${starsEarned >= 1 ? 'active' : ''}"></div>`;
     }
   });
@@ -6804,8 +6805,9 @@ function renderQuestMapLevels() {
     }
 
     function mulaiQuestZona(mapelKey, levelNum) {
-      const cfg = QUEST_ZONA_CONFIG.find(z => z.level === Number(levelNum));
-      if (!cfg) return;
+  const zonaList = QUEST_ZONA_BY_MAPEL[mapelKey] || [];
+  const cfg = zonaList.find(z => z.level === Number(levelNum));
+  if (!cfg) return;
 
       const todayIso = getTodayLocalIso();
       const matchingPakets = (appState.cbtPaketList || []).filter(p => {
