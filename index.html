@@ -6558,12 +6558,20 @@
       if (subName === 'salah') renderPanelLatihanUlangSoalSalah();
     }
     
-    const QUEST_ZONA_CONFIG = [
-      { level: 1, nama: 'Zona Fondasi (Mudah)', quota: 4, menit: 3, nyawa: 3, poinPerSoal: 10, desc: '4–5 Soal • 3 Menit • ❤️❤️❤️ (3 Nyawa)' },
-      { level: 2, nama: 'Zona Aplikasi (Sedang)', quota: 5, menit: 5, nyawa: 3, poinPerSoal: 20, desc: '5 Soal • 5 Menit • ❤️❤️❤️ (3 Nyawa)' },
-      { level: 3, nama: 'Zona Penalaran (HOTS)', quota: 6, menit: 8, nyawa: 3, poinPerSoal: 35, desc: '5–6 Soal • 8 Menit • ❤️❤️❤️ (3 Nyawa)' },
-      { level: 4, nama: 'Zona Paripurna (Boss Stage)', quota: 5, menit: 10, nyawa: 1, poinPerSoal: 50, desc: '5 Soal • 10 Menit • ❤️ (1 Nyawa — Sudden Death)' }
-    ];
+    const QUEST_ZONA_BY_MAPEL = {
+  LITERASI: [
+    { level: 1, icon: '🚀', nama: 'Pos 1: Stasiun Peluncuran (Orbit Awal)', quota: 4, menit: 3, nyawa: 3, poinPerSoal: 10, desc: '4–5 Soal • 3 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 2, icon: '☄️', nama: 'Pos 2: Sabuk Asteroid (Taktik & Analisis)', quota: 5, menit: 5, nyawa: 3, poinPerSoal: 20, desc: '5 Soal • 5 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 3, icon: '🌌', nama: 'Pos 3: Nebula Misteri (Penalaran Kritis)', quota: 6, menit: 8, nyawa: 3, poinPerSoal: 35, desc: '5–6 Soal • 8 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 4, icon: '🌟', nama: 'Supernova: Bintang Paripurna (Boss Stage)', quota: 5, menit: 10, nyawa: 1, poinPerSoal: 50, desc: '5 Soal • 10 Menit • ❤️ (1 Nyawa — Sudden Death)' }
+  ],
+  NUMERASI: [
+    { level: 1, icon: '🛰️', nama: 'Pos 1: Stasiun Peluncuran (Orbit Awal)', quota: 4, menit: 3, nyawa: 3, poinPerSoal: 10, desc: '4–5 Soal • 3 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 2, icon: '🪐', nama: 'Pos 2: Cincin Saturnus (Taktik & Rumus)', quota: 5, menit: 5, nyawa: 3, poinPerSoal: 20, desc: '5 Soal • 5 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 3, icon: '🕳️', nama: 'Pos 3: Lubang Hitam (Penalaran HOTS)', quota: 6, menit: 8, nyawa: 3, poinPerSoal: 35, desc: '5–6 Soal • 8 Menit • ❤️❤️❤️ (3 Nyawa)' },
+    { level: 4, icon: '☀️', nama: 'Supernova: Bintang Paripurna (Boss Stage)', quota: 5, menit: 10, nyawa: 1, poinPerSoal: 50, desc: '5 Soal • 10 Menit • ❤️ (1 Nyawa — Sudden Death)' }
+  ]
+};
 
     let activeQuestMapelFilter = 'NUMERASI';
 
