@@ -1788,10 +1788,10 @@
         <div id="gkError" class="alert alert-danger" style="display:none; font-size:13px;"></div>
 
         <!-- FORM MASUK SISWA / WALI MURID -->
-        <form id="gkFormSiswa" onsubmit="handleGatekeeperLogin(event, 'siswa')">
+        <form id="gkFormSiswa" autocomplete="off" onsubmit="handleGatekeeperLogin(event, 'siswa')">
           <div class="form-group">
             <label for="gkInputNisn">Masukkan NISN Siswa (10 Digit)</label>
-            <input type="text" id="gkInputNisn" class="form-control" inputmode="numeric" maxlength="10" placeholder="Contoh: 0101234567" required />
+            <input type="text" id="gkInputNisn" name="tka_nisn_nocache" class="form-control" inputmode="numeric" maxlength="10" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Contoh: 0101234567" required />
           </div>
           <button type="submit" id="btnGkSiswa" class="btn btn-primary" style="width:100%; padding:12px;">
             Masuk ke Portal Siswa
@@ -1812,10 +1812,10 @@
         </form>
 
         <!-- FORM MASUK GURU / TIM KURIKULUM -->
-        <form id="gkFormGuru" style="display:none;" onsubmit="handleGatekeeperLogin(event, 'guru')">
+        <form id="gkFormGuru" style="display:none;" autocomplete="off" onsubmit="handleGatekeeperLogin(event, 'guru')">
           <div class="form-group">
             <label for="gkInputPasscode">Passcode Akses Guru</label>
-            <input type="password" id="gkInputPasscode" class="form-control" placeholder="Masukkan passcode guru..." required />
+            <input type="password" id="gkInputPasscode" name="tka_passcode_nocache" class="form-control" autocomplete="new-password" readonly onfocus="this.removeAttribute('readonly');" placeholder="Masukkan passcode guru..." required />
           </div>
           <button type="submit" id="btnGkGuru" class="btn btn-primary" style="width:100%; padding:12px;">
             Masuk sebagai Guru / Kurikulum
@@ -3631,7 +3631,15 @@
       }, 'image/png');
     }
 
+    function clearGatekeeperInputs() {
+      const nisnEl = document.getElementById('gkInputNisn');
+      const passEl = document.getElementById('gkInputPasscode');
+      if (nisnEl) nisnEl.value = '';
+      if (passEl) passEl.value = '';
+    }
+
     function checkPortalGatekeeper() {
+      clearGatekeeperInputs();
       try {
         const raw = localStorage.getItem(PORTAL_AUTH_STORAGE_KEY);
         if (raw) {
@@ -3644,19 +3652,19 @@
       } catch (e) {}
 
       document.getElementById('gatekeeperModal').classList.add('open');
-      setTimeout(() => document.getElementById('gkInputNisn').focus(), 100);
+      switchGatekeeperMode('siswa');
+      setTimeout(clearGatekeeperInputs, 150);
     }
 
     function switchGatekeeperMode(mode) {
       document.getElementById('gkError').style.display = 'none';
+      clearGatekeeperInputs();
+
       const isSiswa = mode === 'siswa';
       document.getElementById('gkTabSiswa').classList.toggle('active', isSiswa);
       document.getElementById('gkTabGuru').classList.toggle('active', !isSiswa);
       document.getElementById('gkFormSiswa').style.display = isSiswa ? 'block' : 'none';
       document.getElementById('gkFormGuru').style.display = isSiswa ? 'none' : 'block';
-
-      if (isSiswa) document.getElementById('gkInputNisn').focus();
-      else document.getElementById('gkInputPasscode').focus();
     }
 
     function toggleLupaNisnInfo() {
