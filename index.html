@@ -2498,17 +2498,22 @@
     </button>
   </div>
 </div>
-
+        
         <!-- BANNER MICRO DRILL HARIAN -->
         <div id="microDrillBannerBox" class="micro-drill-hero" style="display:none;">
-          <div>
+          <div style="flex:1; min-width:240px;">
             <span class="badge badge-warning" style="margin-bottom:6px;">⚡ MICRO DRILL HARIAN </span>
             <h3 id="microDrillTitle" style="font-size:17px; font-weight:800; color:var(--text); margin-bottom:2px;">-</h3>
             <p id="microDrillDesc" style="font-size:13px; color:var(--text-muted);">-</p>
           </div>
-          <button type="button" id="btnMulaiMicroDrill" class="btn btn-accent">
-            Kerjakan Micro Drill Hari Ini
-          </button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button type="button" id="btnMulaiMicroDrill" class="btn btn-accent">
+              Kerjakan Micro Drill Hari Ini
+            </button>
+            <button type="button" id="btnUndangDuelAwal" class="btn btn-primary" style="background:#4F46E5; border-color:#4F46E5;">
+              ⚔️ Ajak Teman Duel 1v1
+            </button>
+          </div>
         </div>
 
         <!-- SUB-NAVIGASI PILL CBT -->
@@ -6493,6 +6498,11 @@
         const btnMd = document.getElementById('btnMulaiMicroDrill');
         btnMd.textContent = bestMd !== undefined ? 'Latih Ulang Tantangan' : 'Mulai Tantangan Hari Ini';
         btnMd.onclick = () => mulaiPaketCBT(microEntry.idx);
+
+        const btnDuelAwal = document.getElementById('btnUndangDuelAwal');
+        if (btnDuelAwal) {
+          btnDuelAwal.onclick = () => buatUndanganDuelAwal(microEntry.idx);
+        }
       } else if (microBox) {
         microBox.style.display = 'none';
       }
@@ -8008,7 +8018,7 @@ function renderQuestMapLevels() {
     }
 
    /* =====================================================================
-       FITUR DUEL 1V1 ASYNCHRONOUS (MICRO DRILL & PAKET CBT)
+       FITUR DUEL 1V1 (UNDANGAN AWAL LOMBA BARENG & ADU SKOR AKHIR)
        ===================================================================== */
     const DUEL_SESSION_KEY = 'tka_active_duel_challenge_v1';
 
@@ -8018,7 +8028,6 @@ function renderQuestMapLevels() {
         const duelToken = urlParams.get('duel');
         if (!duelToken) return;
 
-        // Bersihkan parameter dari address bar agar rapi
         const cleanUrl = window.location.origin + window.location.pathname;
         window.history.replaceState({}, document.title, cleanUrl);
 
@@ -8029,6 +8038,46 @@ function renderQuestMapLevels() {
       } catch (e) {
         console.warn('Kode tantangan duel tidak valid:', e);
       }
+    }
+
+    function buatUndanganDuelAwal(paketIdx) {
+      const paket = (appState.cbtPaketList || [])[paketIdx];
+      if (!paket) return;
+
+      const ident = getActiveSiswaIdentityForCbt();
+      const namaPengundang = ident.nama || 'Temanmu';
+
+      const duelObj = {
+        mode: 'invite',
+        pid: String(paket.id_paket || '').trim(),
+        judul: String(paket.judul || 'Micro Drill TKA').trim(),
+        nama: namaPengundang,
+        skor: null,
+        detik: null,
+        durasi: '-'
+      };
+
+      const token = btoa(unescape(encodeURIComponent(JSON.stringify(duelObj))));
+      const baseUrl = window.location.origin + window.location.pathname;
+      const duelUrl = `${baseUrl}?duel=${encodeURIComponent(token)}`;
+
+      const pesanWa = [
+        `⚔️ *AJAKAN DUEL 1V1 DAILY STREAK TKA* ⚔️`,
+        ``,
+        `Ayo lomba mengerjakan *${duelObj.judul}* bareng aku sekarang di Portal TKA SMP Al-Irsyad Surabaya!`,
+        ``,
+        `Klik tautan duel di bawah ini, login dengan NISN-mu, dan kita adu siapa yang paling tinggi skornya:`,
+        `${duelUrl}`
+      ].join('\n');
+
+      // Simpan status bahwa siswa ini sedang dalam mode lomba bersama teman
+      sessionStorage.setItem(DUEL_SESSION_KEY, JSON.stringify({
+        ...duelObj,
+        nama: 'Teman yang Kamu Undang (Menunggu Hasil)'
+      }));
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(pesanWa)}`, '_blank', 'noopener');
+      mulaiPaketCBT(paketIdx);
     }
 
     function renderBannerDuelJikaAda() {
@@ -8056,10 +8105,19 @@ function renderQuestMapLevels() {
       }
 
       const paket = appState.cbtPaketList[pktIdx];
-      document.getElementById('duelBannerTitle').textContent =
-        `${duelData.nama} menantangmu pada "${paket.judul}"!`;
-      document.getElementById('duelBannerDesc').innerHTML =
-        `Target Skor Lawan: <strong>${duelData.skor} poin</strong> • Waktu Pengerjaan Lawan: <strong>${escapeHtml(duelData.durasi)}</strong>. Kalahkan skornya sekarang!`;
+      const isInviteMode = duelData.mode === 'invite' || duelData.skor === null || duelData.skor === undefined;
+
+      if (isInviteMode) {
+        document.getElementById('duelBannerTitle').textContent =
+          `⚔️ ${duelData.nama} mengajakmu lomba mengerjakan "${paket.judul}"!`;
+        document.getElementById('duelBannerDesc').innerHTML =
+          `Kerjakan paket Daily Streak ini sekarang, lalu kirimkan hasil akhirmu ke <strong>${escapeHtml(duelData.nama)}</strong> untuk menentukan siapa juaranya!`;
+      } else {
+        document.getElementById('duelBannerTitle').textContent =
+          `${duelData.nama} menantangmu pada "${paket.judul}"!`;
+        document.getElementById('duelBannerDesc').innerHTML =
+          `Target Skor Lawan: <strong>${duelData.skor} poin</strong> • Waktu Pengerjaan Lawan: <strong>${escapeHtml(duelData.durasi)}</strong>. Kalahkan skornya sekarang!`;
+      }
 
       document.getElementById('btnTerimaDuel').onclick = () => {
         mulaiPaketCBT(pktIdx);
@@ -8078,6 +8136,7 @@ function renderQuestMapLevels() {
       if (!payload || !payload.paket) return;
 
       const duelObj = {
+        mode: 'score',
         pid: String(payload.paket.id_paket || '').trim(),
         judul: String(payload.paket.judul || 'Micro Drill TKA').trim(),
         nama: String(payload.student.nama || 'Temanmu').trim(),
@@ -8091,18 +8150,17 @@ function renderQuestMapLevels() {
       const duelUrl = `${baseUrl}?duel=${encodeURIComponent(token)}`;
 
       const pesanWa = [
-        `⚔️ *TANTANGAN DUEL 1V1 MICRO DRILL TKA* ⚔️`,
+        `⚔️ *HASIL & TANTANGAN DUEL 1V1 TKA* ⚔️`,
         ``,
-        `Aku baru saja menyelesaikan *${duelObj.judul}* di Portal TKA SMP Al-Irsyad Surabaya dengan skor *${duelObj.skor}* (${duelObj.durasi})!`,
+        `Aku sudah menyelesaikan *${duelObj.judul}* di Portal TKA SMP Al-Irsyad Surabaya dengan skor *${duelObj.skor}* (${duelObj.durasi})!`,
         ``,
-        `Berani kalahkan skorku? Klik tautan tantangan di bawah ini dan login dengan NISN-mu:`,
+        `Klik tautan di bawah ini untuk membandingkan skor atau menantang balik:`,
         `${duelUrl}`
       ].join('\n');
 
       window.open(`https://wa.me/?text=${encodeURIComponent(pesanWa)}`, '_blank', 'noopener');
     }
 
-    // Kaitkan otomatis ke alur halaman dan hasil CBT yang sudah ada
     cekParameterDuelDariUrl();
 
     const _origRenderDaftarPaketCBT = renderDaftarPaketCBT;
@@ -8129,15 +8187,36 @@ function renderQuestMapLevels() {
         return;
       }
 
-      const skorLawan = Number(duelData.skor || 0);
       const skorSaya = Number(payload.skor || 0);
       const verdictEl = document.getElementById('cbtDuelVerdictBanner');
+      const isInviteMode = duelData.mode === 'invite' || duelData.skor === null || duelData.skor === undefined;
+
+      if (isInviteMode) {
+        duelCard.style.borderColor = '#4F46E5';
+        duelCard.style.background = '#EEF2FF';
+        verdictEl.style.color = '#1E1B4B';
+        verdictEl.innerHTML = `⚔️ Sesi Duel Selesai! Klik tombol <strong>"Tantang Teman Duel 1v1 (WhatsApp)"</strong> di bawah untuk mengirim skormu (${skorSaya}) ke ${escapeHtml(duelData.nama)} dan tentukan juaranya!`;
+
+        document.getElementById('duelP1Name').textContent = duelData.nama;
+        document.getElementById('duelP1Score').textContent = '?';
+        document.getElementById('duelP1Time').textContent = 'Menunggu kiriman skor';
+
+        document.getElementById('duelP2Name').textContent = payload.student.nama;
+        document.getElementById('duelP2Score').textContent = skorSaya;
+        document.getElementById('duelP2Time').textContent = `Waktu: ${payload.durasiTeks}`;
+
+        duelCard.style.display = 'block';
+        sessionStorage.removeItem(DUEL_SESSION_KEY);
+        return;
+      }
+
+      const skorLawan = Number(duelData.skor || 0);
 
       if (skorSaya > skorLawan) {
         duelCard.style.borderColor = '#059669';
         duelCard.style.background = '#ECFDF5';
         verdictEl.style.color = '#065F46';
-        verdictEl.textContent = `🏆 SELAMAT! Kamu Menang Duel Melawan ${duelData.nama}!`;
+        verdictEl.textContent = `🏆 SELAMAT! Kamu Juara Duel Melawan ${duelData.nama}!`;
       } else if (skorSaya === skorLawan) {
         duelCard.style.borderColor = '#D97706';
         duelCard.style.background = '#FFFBEB';
