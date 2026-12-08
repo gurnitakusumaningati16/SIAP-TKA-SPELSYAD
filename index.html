@@ -8221,44 +8221,42 @@
        SSO HANDSHAKE DARI PORTAL ATSAR (KHUSUS GURU)
        ===================================================================== */
     async function initSsoFromAtsar() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const ssoToken = urlParams.get('token') || urlParams.get('sso_token');
-  const ssoRole  = urlParams.get('sso_role') || urlParams.get('role') || 'guru';
-  const ssoUid   = urlParams.get('uid') || '';
-  const fromSrc  = (urlParams.get('from') || urlParams.get('src') || '').toLowerCase();
-  const referrer = String(document.referrer || '').toLowerCase();
+      const urlParams = new URLSearchParams(window.location.search);
+      const ssoToken = urlParams.get('token') || urlParams.get('sso_token');
+      const ssoRole  = urlParams.get('sso_role') || 'guru';
+      const ssoUid   = urlParams.get('uid') || '';
+      const fromSrc  = String(urlParams.get('from') || urlParams.get('src') || '').toLowerCase();
+      const roleSrc  = String(urlParams.get('role') || '').toLowerCase();
+      const referrer = String(document.referrer || '').toLowerCase();
 
-  // 1. Jalur langsung dari Dashboard Kurikulum (tanpa passcode)
-  const isFromDashboardKurikulum =
-    fromSrc === 'kurikulum' ||
-    urlParams.get('role') === 'guru' ||
-    referrer.includes('kurikulum-smpalirsyad.ypas.web.id');
+      // 1. Jalur dari Dashboard Kurikulum (kurikulum-smpalirsyad.ypas.web.id)
+      const isFromDashboardKurikulum =
+        fromSrc === 'kurikulum' ||
+        roleSrc === 'guru' ||
+        referrer.includes('kurikulum-smpalirsyad.ypas.web.id');
 
-  if (isFromDashboardKurikulum && !ssoToken) {
-    try {
-      const cleanUrl = window.location.origin + window.location.pathname;
-      window.history.replaceState({}, document.title, cleanUrl);
-    } catch (e) {}
+      if (isFromDashboardKurikulum) {
+        try {
+          const cleanUrl = window.location.origin + window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        } catch (e) {}
 
-    const kurikulumGuruSession = {
-      status: 'ok',
-      role: 'guru',
-      source: 'dashboard_kurikulum',
-      nama: 'Guru / Tim Kurikulum'
-    };
+        const kurikulumGuruSession = {
+          status: 'ok',
+          role: 'guru',
+          source: 'dashboard_kurikulum',
+          nama: 'Guru / Tim Kurikulum'
+        };
 
-    try {
-      localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(kurikulumGuruSession));
-    } catch (err) {}
+        try {
+          localStorage.setItem(PORTAL_AUTH_STORAGE_KEY, JSON.stringify(kurikulumGuruSession));
+        } catch (err) {}
 
-    const gkModal = document.getElementById('gatekeeperModal');
-    if (gkModal) gkModal.classList.remove('open');
+        applyPortalUserSession(kurikulumGuruSession, true);
+        return true;
+      }
 
-    applyPortalUserSession(kurikulumGuruSession, true);
-    return true;
-  }
-
-      // 2. Jalur SSO Token dari Portal ATSAR
+      // 2. Jalur SSO Token dari Portal ATSAR (TETAPKAN KODE BAWAHNYA)
       if (!ssoToken) return false;
 
       try {
