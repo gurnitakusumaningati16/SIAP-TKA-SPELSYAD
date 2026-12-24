@@ -7872,33 +7872,87 @@
       renderTabelRekapKelasGuru();
     }
 
-    function cekSesiHariIniSiswa(st) {
+    function isTanggalHariIni(rawVal) {
+      if (!rawVal) return false;
       const now = new Date();
       const yyyy = now.getFullYear();
       const mm = String(now.getMonth() + 1).padStart(2, '0');
       const dd = String(now.getDate()).padStart(2, '0');
-      const todayIso = `${yyyy}-${mm}-${dd}`;
-      const todayId = `${dd}/${mm}/${yyyy}`;
+      const todayIso = `${yyyy}-${mm}-${dd}`;      // 2026-12-24
+      const todayId = `${dd}/${mm}/${yyyy}`;       // 24/12/2026
+      const todayIdNoZero = `${now.getDate()}/${now.getMonth() + 1}/${yyyy}`;
 
-      const riwayat = Array.isArray(st.riwayat)
-        ? st.riwayat
-        : (Array.isArray(st.sesi_cbt) ? st.sesi_cbt : (Array.isArray(st.history) ? st.history : []));
+      const str = String(rawVal).trim();
+      if (str.includes(todayIso) || str.includes(todayId) || str.includes(todayIdNoZero)) {
+        return true;
+      }
 
-      if (riwayat.length > 0) {
+      // Cek format dd/mm/yyyy atau dd-mm-yyyy dengan regex
+      const mId = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (mId) {
+        const d = parseInt(mId[1], 10);
+        const m = parseInt(mId[2], 10);
+        const y = parseInt(mId[3], 10);
+        if (y === yyyy && m === (now.getMonth() + 1) && d === now.getDate()) {
+          return true;
+        }
+      }
+
+      // Cek jika berupa timestamp ISO / format Date JS (misal: "2026-12-24T02:18:37.000Z" atau "Thu Dec 24 2026...")
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        if (
+          parsed.getFullYear() === yyyy &&
+          parsed.getMonth() === now.getMonth() &&
+          parsed.getDate() === now.getDate()
+        ) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function cekSesiHariIniSiswa(st) {
+      if (!st || typeof st !== 'object') return 0;
+
+      // Cari array riwayat dengan berbagai kemungkinan nama field
+      const riwayat =
+        (Array.isArray(st.riwayat) && st.riwayat) ||
+        (Array.isArray(st.riwayat_cbt) && st.riwayat_cbt) ||
+        (Array.isArray(st.sesi_cbt) && st.sesi_cbt) ||
+        (Array.isArray(st.sesi) && st.sesi) ||
+        (Array.isArray(st.history) && st.history) ||
+        (Array.isArray(st.hasil) && st.hasil) ||
+        null;
+
+      if (riwayat && riwayat.length > 0) {
         return riwayat.filter(r => {
-          const raw = String(r.tanggal || r.timestamp || r.waktu || r.tgl || '');
-          return raw.includes(todayIso) || raw.includes(todayId);
+          if (!r || typeof r !== 'object') return false;
+          return (
+            isTanggalHariIni(r.tanggal) ||
+            isTanggalHariIni(r.timestamp) ||
+            isTanggalHariIni(r.waktu) ||
+            isTanggalHariIni(r.tgl) ||
+            isTanggalHariIni(r.created_at)
+          );
         }).length;
       }
 
-      // Cadangan jika data riwayat per sesi tidak disertakan, cek field tanggal terakhir
-      const lastRaw = String(st.terakhir_latihan || st.last_activity || st.tanggal_terakhir || '');
-      if (lastRaw && (lastRaw.includes(todayIso) || lastRaw.includes(todayId))) {
+      // Cadangan jika data riwayat per sesi tidak dikirim dalam array
+      if (
+        isTanggalHariIni(st.terakhir_latihan) ||
+        isTanggalHariIni(st.last_activity) ||
+        isTanggalHariIni(st.tanggal_terakhir) ||
+        isTanggalHariIni(st.tgl_terakhir) ||
+        isTanggalHariIni(st.timestamp) ||
+        isTanggalHariIni(st.waktu)
+      ) {
         return 1;
       }
+
       return 0;
     }
-
+    
     function renderTabelRekapKelasGuru() {
       syncGuruStreakSwitchUI();
       const d = appState.guruMonitoringData || {};
