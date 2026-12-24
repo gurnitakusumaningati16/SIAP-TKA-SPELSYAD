@@ -6151,6 +6151,7 @@
       const hasilEvaluasi = [];
       const statMateri = {};
       const daftarSalahKode = [];
+      const daftarBenarKode = [];
 
       paket.soal.forEach((s, idx) => {
         const ev = evaluasiJawabanSoal(s, appState.cbtAnswers[idx]);
@@ -6159,13 +6160,16 @@
         if (!statMateri[mat]) statMateri[mat] = { total: 0, benar: 0 };
         statMateri[mat].total += 1;
 
+        const srcId = s.source_paket_id || paket.id_paket;
+        const noAsli = s.no_soal_asli || s.no || (idx + 1);
+        const kodeSoal = `${srcId}:${noAsli}`;
+
         if (ev.isCorrect) {
           benar += 1;
           statMateri[mat].benar += 1;
+          daftarBenarKode.push(kodeSoal);
         } else {
-          const srcId = s.source_paket_id || paket.id_paket;
-          const noAsli = s.no_soal_asli || s.no || (idx + 1);
-          daftarSalahKode.push(`${srcId}:${noAsli}`);
+          daftarSalahKode.push(kodeSoal);
         }
       });
 
@@ -6221,9 +6225,17 @@
       const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
       if (!isGuruMode && student.nis && student.nis !== 'GURU-PREVIEW') {
         const ident = getActiveSiswaIdentityForCbt();
-        const realPaketId = (paket.soal && paket.soal[0] && paket.soal[0].source_paket_id)
-          ? paket.soal[0].source_paket_id
-          : (paket.id_paket || '-');
+        const isRemedialAtauQuest =
+          paket.id_paket === 'REMEDIAL-PRIBADI' ||
+          String(paket.id_paket || '').includes('QUEST') ||
+          String(paket.id_paket || '').includes('-LV') ||
+          (appState.questSession && appState.questSession.active);
+
+        const realPaketId = isRemedialAtauQuest
+          ? (paket.id_paket || '-')
+          : ((paket.soal && paket.soal[0] && paket.soal[0].source_paket_id)
+              ? paket.soal[0].source_paket_id
+              : (paket.id_paket || '-'));
 
         const qs = new URLSearchParams({
           action: 'simpan_hasil_cbt',
@@ -6241,7 +6253,8 @@
           durasi: durasiTeks,
           predikat: predikat,
           pelanggaran: jumlahPelanggaran,
-          soal_salah: daftarSalahKode.join(';'),
+          daftar_salah: daftarSalahKode.join(';'),
+          daftar_benar: daftarBenarKode.join(';'),
           device_token: getOrCreateCbtDeviceToken()
         });
         kirimHasilCbtDenganRetry(qs.toString()).then(() => {
@@ -6251,7 +6264,6 @@
 
       renderHasilDanPembahasanCBT(payload, true);
     }
-
     function renderHasilDanPembahasanCBT(payload, showModal) {
       const {
         student, paket, durasiTeks, jumlahPelanggaran,
