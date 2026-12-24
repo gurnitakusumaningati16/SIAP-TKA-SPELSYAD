@@ -2801,11 +2801,30 @@
               </button>
             </div>
           </div>
+          <!-- BARIS FILTER CEPAT & RINGKASAN HARI INI -->
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; padding:10px 14px; background:#F8FAFC; border:1px solid var(--border); border-radius:10px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button type="button" id="btnFilterHariIniALL" class="btn btn-primary btn-sm" onclick="setFilterHariIniGuru('ALL')">
+                Semua (<span id="countHariIniSemua">0</span>)
+              </button>
+              <button type="button" id="btnFilterHariIniSUDAH" class="btn btn-outline btn-sm" onclick="setFilterHariIniGuru('SUDAH')">
+                ✅ Sudah Hari Ini (<span id="countHariIniSudah">0</span>)
+              </button>
+              <button type="button" id="btnFilterHariIniBELUM" class="btn btn-outline btn-sm" onclick="setFilterHariIniGuru('BELUM')">
+                ❌ Belum Hari Ini (<span id="countHariIniBelum">0</span>)
+              </button>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted);">
+              Tanggal cek: <strong id="labelTanggalCekGuru">-</strong>
+            </div>
+          </div>
+
           <div class="table-responsive">
             <table>
               <thead>
                 <tr>
                   <th>Nama Siswa</th>
+                  <th>Latihan Hari Ini</th>
                   <th>Total Sesi</th>
                   <th>Daily Streak</th>
                   <th>Skor Tertinggi</th>
@@ -2814,7 +2833,7 @@
                 </tr>
               </thead>
               <tbody id="tbodyGuruRekapKelas">
-                <tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Memuat data...</td></tr>
+                <tr><td colspan="7" style="text-align:center; color:var(--text-soft);">Memuat data...</td></tr>
               </tbody>
             </table>
           </div>
@@ -7841,24 +7860,103 @@
       }
     }
 
+    let guruFilterHariIni = 'ALL';
+
+    function setFilterHariIniGuru(mode) {
+      guruFilterHariIni = mode || 'ALL';
+      ['ALL', 'SUDAH', 'BELUM'].forEach(m => {
+        const btn = document.getElementById('btnFilterHariIni' + m);
+        if (!btn) return;
+        btn.className = (m === guruFilterHariIni) ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      });
+      renderTabelRekapKelasGuru();
+    }
+
+    function cekSesiHariIniSiswa(st) {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      const todayIso = `${yyyy}-${mm}-${dd}`;
+      const todayId = `${dd}/${mm}/${yyyy}`;
+
+      const riwayat = Array.isArray(st.riwayat)
+        ? st.riwayat
+        : (Array.isArray(st.sesi_cbt) ? st.sesi_cbt : (Array.isArray(st.history) ? st.history : []));
+
+      if (riwayat.length > 0) {
+        return riwayat.filter(r => {
+          const raw = String(r.tanggal || r.timestamp || r.waktu || r.tgl || '');
+          return raw.includes(todayIso) || raw.includes(todayId);
+        }).length;
+      }
+
+      // Cadangan jika data riwayat per sesi tidak disertakan, cek field tanggal terakhir
+      const lastRaw = String(st.terakhir_latihan || st.last_activity || st.tanggal_terakhir || '');
+      if (lastRaw && (lastRaw.includes(todayIso) || lastRaw.includes(todayId))) {
+        return 1;
+      }
+      return 0;
+    }
+
     function renderTabelRekapKelasGuru() {
       syncGuruStreakSwitchUI();
       const d = appState.guruMonitoringData || {};
       const perKelas = d.rekap_per_kelas || {};
       const kelas = document.getElementById('filterGuruKelasRekap').value;
-      const list = perKelas[kelas] || [];
+      const rawList = perKelas[kelas] || [];
+
+      const lblTgl = document.getElementById('labelTanggalCekGuru');
+      if (lblTgl) {
+        lblTgl.textContent = new Date().toLocaleDateString('id-ID', {
+          weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
+        });
+      }
+
+      // Hitung status hari ini untuk setiap siswa (simpan index asli agar tombol Ringkasan tetap akurat!)
+      const enriched = rawList.map((st, idx) => ({
+        st,
+        idx,
+        jmlHariIni: cekSesiHariIniSiswa(st)
+      }));
+
+      const totalSemua = enriched.length;
+      const totalSudah = enriched.filter(x => x.jmlHariIni > 0).length;
+      const totalBelum = totalSemua - totalSudah;
+
+      const elSemua = document.getElementById('countHariIniSemua');
+      const elSudah = document.getElementById('countHariIniSudah');
+      const elBelum = document.getElementById('countHariIniBelum');
+      if (elSemua) elSemua.textContent = totalSemua;
+      if (elSudah) elSudah.textContent = totalSudah;
+      if (elBelum) elBelum.textContent = totalBelum;
+
+      const filtered = enriched.filter(x => {
+        if (guruFilterHariIni === 'SUDAH') return x.jmlHariIni > 0;
+        if (guruFilterHariIni === 'BELUM') return x.jmlHariIni === 0;
+        return true;
+      });
 
       const tbody = document.getElementById('tbodyGuruRekapKelas');
-      if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-soft);">Belum ada data siswa pada kelas ${escapeHtml(kelas)}.</td></tr>`;
+      if (!rawList.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-soft);">Belum ada data siswa pada kelas ${escapeHtml(kelas)}.</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = list.map((st, idx) => {
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-soft);">Tidak ada siswa yang sesuai filter hari ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(({ st, idx, jmlHariIni }) => {
         const totalPel = Number(st.total_pelanggaran || 0);
         const pelBadge = totalPel > 0
           ? `<span class="badge badge-danger">${totalPel}x Tercatat</span>`
           : `<span class="badge badge-success">0 (Bersih)</span>`;
+
+        const hariIniBadge = jmlHariIni > 0
+          ? `<span class="badge badge-success">✅ Sudah (${jmlHariIni}x)</span>`
+          : `<span class="badge badge-danger">❌ Belum</span>`;
 
         const restoreBtn = totalPel > 0
           ? `<button type="button" class="btn btn-sm" style="background:#FEF3C7; color:#92400E; border:1px solid #F59E0B;" onclick="pulihkanPelanggaranSiswaGuru('${escapeHtml(st.nis)}', '${escapeHtml(st.nama)}')">
@@ -7869,6 +7967,7 @@
         return `
           <tr>
             <td><strong>${escapeHtml(st.nama)}</strong><br><span style="font-size:11.5px; color:var(--text-soft);">NIS: ${escapeHtml(st.nis)}</span></td>
+            <td>${hariIniBadge}</td>
             <td>${st.total_sesi} Sesi</td>
             <td><span class="streak-pill">🔥 ${st.streak || 0} Hari</span></td>
             <td><strong style="color:var(--primary);">${st.skor_tertinggi !== null && st.skor_tertinggi !== undefined ? st.skor_tertinggi : '-'}</strong></td>
