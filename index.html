@@ -7915,42 +7915,13 @@
     function cekSesiHariIniSiswa(st) {
       if (!st || typeof st !== 'object') return 0;
 
-      // Cari array riwayat dengan berbagai kemungkinan nama field
-      const riwayat =
-        (Array.isArray(st.riwayat) && st.riwayat) ||
-        (Array.isArray(st.riwayat_cbt) && st.riwayat_cbt) ||
-        (Array.isArray(st.sesi_cbt) && st.sesi_cbt) ||
-        (Array.isArray(st.sesi) && st.sesi) ||
-        (Array.isArray(st.history) && st.history) ||
-        (Array.isArray(st.hasil) && st.hasil) ||
-        null;
+      const riwayat = Array.isArray(st.riwayat_cbt_detail) ? st.riwayat_cbt_detail : [];
+      if (riwayat.length === 0) return 0;
 
-      if (riwayat && riwayat.length > 0) {
-        return riwayat.filter(r => {
-          if (!r || typeof r !== 'object') return false;
-          return (
-            isTanggalHariIni(r.tanggal) ||
-            isTanggalHariIni(r.timestamp) ||
-            isTanggalHariIni(r.waktu) ||
-            isTanggalHariIni(r.tgl) ||
-            isTanggalHariIni(r.created_at)
-          );
-        }).length;
-      }
-
-      // Cadangan jika data riwayat per sesi tidak dikirim dalam array
-      if (
-        isTanggalHariIni(st.terakhir_latihan) ||
-        isTanggalHariIni(st.last_activity) ||
-        isTanggalHariIni(st.tanggal_terakhir) ||
-        isTanggalHariIni(st.tgl_terakhir) ||
-        isTanggalHariIni(st.timestamp) ||
-        isTanggalHariIni(st.waktu)
-      ) {
-        return 1;
-      }
-
-      return 0;
+      return riwayat.filter(r => {
+        if (!r || typeof r !== 'object') return false;
+        return isTanggalHariIni(r.tanggal) || isTanggalHariIni(r.waktu);
+      }).length;
     }
     
     function renderTabelRekapKelasGuru() {
