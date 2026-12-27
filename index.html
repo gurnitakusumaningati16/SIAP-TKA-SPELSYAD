@@ -8798,9 +8798,10 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
         return;
     }
 
-    // 1. Kelompokkan data berdasarkan mapel (Literasi / Numerasi / dll)
+    // 1. Kelompokkan data berdasarkan mapel (seragamkan HURUF BESAR agar "Literasi" & "LITERASI" menyatu)
     const grouped = dataLatihan.reduce((acc, entry) => {
-        const key = entry.p.mapel || 'Materi Lainnya';
+        const rawKey = (entry.p.mapel || 'MATERI LAINNYA').trim();
+        const key = rawKey.toUpperCase();
         if (!acc[key]) acc[key] = [];
         acc[key].push(entry);
         return acc;
@@ -8830,7 +8831,7 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
                         <span style="font-weight:700; font-size:1rem; color:var(--text);">${escapeHtml(kategori)}</span>
                         <span class="badge badge-info">${items.length} Paket</span>
                     </div>
-                    <span id="${iconId}" style="font-size:0.9rem; color:var(--text-muted); transition:transform 0.25s; transform:${isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};">
+                    <span id="${iconId}" style="font-size:0.9rem; color:var(--text-muted); transition:transform 0.25s; display:inline-block; transform:${isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};">
                         ▼
                     </span>
                 </button>
@@ -8848,7 +8849,7 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
                         <div class="resource-card" style="box-shadow:none; border:1px solid var(--border);">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-                                    <span class="badge badge-info">${escapeHtml(p.mapel)}</span>
+                                    <span class="badge badge-info">${escapeHtml((p.mapel || '').toUpperCase())}</span>
                                     ${statusBadge}
                                 </div>
                                 <h3 style="font-size:15px; font-weight:700; margin-bottom:4px;">${escapeHtml(p.judul)}</h3>
@@ -8868,7 +8869,23 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
     html += `</div>`;
     container.innerHTML = html;
 }
-  
+
+// Pastikan fungsi toggleAccordion menggunakan display: 'grid'
+function toggleAccordion(contentId, iconId) {
+    const content = document.getElementById(contentId);
+    const icon = document.getElementById(iconId);
+    if (!content) return;
+
+    const sedangTertutup = content.style.display === 'none' || content.style.display === '';
+    if (sedangTertutup) {
+        content.style.display = 'grid';
+        if (icon) icon.style.transform = 'rotate(180deg)';
+    } else {
+        content.style.display = 'none';
+        if (icon) icon.style.transform = 'rotate(0deg)';
+    }
+}
+
   function bukaLatihanById(idPaket) {
     const daftar = window.semuaPaketCBT || (typeof paketListGlobal !== 'undefined' ? paketListGlobal : []);
     const idx = daftar.findIndex(p => String(p.id_paket) === String(idPaket));
