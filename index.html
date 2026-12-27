@@ -6620,6 +6620,7 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
     }
 
     function renderDaftarPaketCBT(paketList) {
+      window.semuaPaketCBT = paketList || [];
       appState.cbtPaketList = paketList || [];
       const container = document.getElementById('paketLatihanContainer');
       const microBox = document.getElementById('microDrillBannerBox');
@@ -6684,31 +6685,7 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
         return;
       }
 
-      container.innerHTML = regulerItems.map(({ p, idx }) => {
-        const bestScore = terbaikMap[p.id_paket];
-        let statusBadge = `<span class="badge badge-neutral">Belum Dikerjakan</span>`;
-        if (bestScore !== undefined) {
-          statusBadge = bestScore >= 65
-            ? `<span class="badge badge-success">✓ Tuntas • Terbaik: ${bestScore}</span>`
-            : `<span class="badge badge-warning">Skor Terbaik: ${bestScore}</span>`;
-        }
-
-        return `
-          <div class="resource-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-                <span class="badge badge-info">${escapeHtml(p.mapel)}</span>
-                ${statusBadge}
-              </div>
-              <h3 style="font-size:16px; font-weight:700; margin-bottom:4px;">${escapeHtml(p.judul)}</h3>
-              <p style="font-size:13px; color:var(--text-soft);">Jumlah Butir Soal: <strong>${p.jumlah_soal} Soal</strong> • Durasi: <strong>${p.durasi_menit} Menit</strong></p>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="mulaiPaketCBT(${idx})" ${p.jumlah_soal === 0 ? 'disabled' : ''}>
-              ${p.jumlah_soal > 0 ? (bestScore !== undefined ? 'Latih Ulang Paket' : 'Mulai Latihan Sekarang') : 'Soal Belum Tersedia'}
-            </button>
-          </div>
-        `;
-    }).join('');
+      renderLatihanMandiriAccordion(regulerItems, 'paketLatihanContainer', terbaikMap);
 
     if (typeof renderBannerDuelJikaAda === 'function') {
     renderBannerDuelJikaAda();
@@ -8813,6 +8790,96 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
         `;
       }).join('');
     }
+
+     function renderLatihanMandiriAccordion(dataLatihan, containerId = 'paketLatihanContainer', terbaikMap = {}) {
+    const container = document.getElementById(containerId);
+    if (!container) {
+        console.error(`Elemen dengan id "${containerId}" tidak ditemukan.`);
+        return;
+    }
+
+    // 1. Kelompokkan data berdasarkan mapel (Literasi / Numerasi / dll)
+    const grouped = dataLatihan.reduce((acc, entry) => {
+        const key = entry.p.mapel || 'Materi Lainnya';
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(entry);
+        return acc;
+    }, {});
+
+    const kategoriList = Object.keys(grouped);
+    if (kategoriList.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Belum ada paket latihan CBT reguler yang aktif pada periode ini.</div>`;
+        return;
+    }
+
+    // 2. Bangun HTML Accordion
+    let html = `<div class="accordion-wrapper" style="display:flex; flex-direction:column; gap:12px; grid-column:1/-1; width:100%;">`;
+
+    kategoriList.forEach((kategori, index) => {
+        const items = grouped[kategori];
+        const accId = `acc-content-${index}`;
+        const iconId = `acc-icon-${index}`;
+        const isOpen = index === 0;
+
+        html += `
+            <div class="accordion-item" style="border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#ffffff; box-shadow:var(--shadow);">
+                <button type="button"
+                    onclick="toggleAccordion('${accId}', '${iconId}')"
+                    style="width:100%; display:flex; justify-content:space-between; align-items:center; padding:14px 18px; background:#f8fafc; border:none; cursor:pointer; text-align:left;">
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-weight:700; font-size:1rem; color:var(--text);">${escapeHtml(kategori)}</span>
+                        <span class="badge badge-info">${items.length} Paket</span>
+                    </div>
+                    <span id="${iconId}" style="font-size:0.9rem; color:var(--text-muted); transition:transform 0.25s; transform:${isOpen ? 'rotate(180deg)' : 'rotate(0deg)'};">
+                        ▼
+                    </span>
+                </button>
+
+                <div id="${accId}" style="display:${isOpen ? 'grid' : 'none'}; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:12px; padding:16px; border-top:1px solid var(--border); background:#ffffff;">
+                    ${items.map(({ p, idx }) => {
+                        const bestScore = terbaikMap[p.id_paket];
+                        let statusBadge = `<span class="badge badge-neutral">Belum Dikerjakan</span>`;
+                        if (bestScore !== undefined) {
+                            statusBadge = bestScore >= 65
+                                ? `<span class="badge badge-success">✓ Tuntas • Terbaik: ${bestScore}</span>`
+                                : `<span class="badge badge-warning">Skor Terbaik: ${bestScore}</span>`;
+                        }
+                        return `
+                        <div class="resource-card" style="box-shadow:none; border:1px solid var(--border);">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+                                    <span class="badge badge-info">${escapeHtml(p.mapel)}</span>
+                                    ${statusBadge}
+                                </div>
+                                <h3 style="font-size:15px; font-weight:700; margin-bottom:4px;">${escapeHtml(p.judul)}</h3>
+                                <p style="font-size:12.5px; color:var(--text-soft);">Jumlah Butir Soal: <strong>${p.jumlah_soal} Soal</strong> • Durasi: <strong>${p.durasi_menit} Menit</strong></p>
+                            </div>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="mulaiPaketCBT(${idx})" ${p.jumlah_soal === 0 ? 'disabled' : ''}>
+                                ${p.jumlah_soal > 0 ? (bestScore !== undefined ? 'Latih Ulang Paket' : 'Mulai Latihan Sekarang') : 'Soal Belum Tersedia'}
+                            </button>
+                        </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+    container.innerHTML = html;
+}
+  
+  function bukaLatihanById(idPaket) {
+    const daftar = window.semuaPaketCBT || (typeof paketListGlobal !== 'undefined' ? paketListGlobal : []);
+    const idx = daftar.findIndex(p => String(p.id_paket) === String(idPaket));
+
+    if (idx !== -1) {
+        mulaiPaketCBT(idx);
+    } else {
+        console.warn('Paket latihan dengan ID tidak ditemukan:', idPaket);
+        alert('Maaf, paket latihan untuk sub-materi ini sedang tidak aktif atau belum tersedia.');
+    }
+}
 
   </script>
 </body>
