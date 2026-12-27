@@ -1758,6 +1758,74 @@
     .quest-feedback-toast.toast-ok { background: linear-gradient(135deg, #059669, #10B981); }
     .quest-feedback-toast.toast-err { background: linear-gradient(135deg, #DC2626, #EF4444); }
 
+    .cbt-bottom-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.cbt-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 13px 16px;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+
+.cbt-action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
+.cbt-action-btn:active {
+  transform: translateY(0);
+}
+
+/* Hierarki Warna */
+.btn-primary-pdf {
+  background-color: #2563eb; /* Biru tegas: aksi dokumen utama */
+  color: #ffffff;
+}
+.btn-primary-pdf:hover {
+  background-color: #1d4ed8;
+}
+
+.btn-primary-duel {
+  background-color: #f59e0b; /* Oranye/Emas energik: ajakan tantangan */
+  color: #1e293b;
+}
+.btn-primary-duel:hover {
+  background-color: #d97706;
+  color: #ffffff;
+}
+
+.btn-primary-next {
+  background-color: #0f766e; /* Teal/Hijau tenang: lanjut belajar */
+  color: #ffffff;
+}
+.btn-primary-next:hover {
+  background-color: #115e59;
+}
+
+/* Responsif di layar HP */
+@media (max-width: 640px) {
+  .cbt-bottom-actions {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+   
   </style>
 </head>
 <body>
@@ -2673,21 +2741,18 @@
           <p style="font-size:13.5px; color:var(--text-muted);">
             Unduh dokumen lengkap berisi <strong>Skor Akhir, Analisis Penguasaan Materi, Kunci Jawaban, serta Pembahasan Setiap Soal</strong> dalam format PDF untuk bahan belajar mandiri di rumah.
           </p>
-          <div class="cbt-bottom-share-actions"> 
-          <button type="button" class="btn btn-accent" style="background:#4F46E5; color:#FFFFFF; padding:12px 20px; font-size:14.5px;" onclick="buatDanKirimTantanganDuel()">
-            ⚔️ Tantang Teman Duel 1v1 (WhatsApp)
-          </button>
-          <button type="button" id="btnDownloadCbtPdf" class="btn btn-primary" style="padding:12px 22px; font-size:14.5px;" onclick="downloadCbtResultPdf()">
-            Download PDF Hasil Pembahasan &amp; Analisis TO
-          </button>
-            <a id="btnBottomShareWa" href="#" target="_blank" rel="noopener" class="btn btn-outline" style="border-color:#15803D; color:#15803D;" onclick="handleSharePdfAction('wa')">
-              Kirim via WhatsApp
-            </a>
-            <a id="btnBottomShareEmail" href="#" class="btn btn-outline" onclick="handleSharePdfAction('email')">
-              Kirim via Email
-            </a>
-            <button type="button" class="btn btn-outline" onclick="kembaliKeLobbyCBT()">
-              Kerjakan Paket Lain
+          <div class="cbt-bottom-actions">
+            <button type="button" id="btnDownloadCbtPdf" class="cbt-action-btn btn-primary-pdf" onclick="downloadCbtResultPdf()">
+              <span class="btn-icon">📄</span>
+              <span>Download PDF</span>
+            </button>
+            <button type="button" class="cbt-action-btn btn-primary-duel" onclick="buatDanKirimTantanganDuel()">
+              <span class="btn-icon">⚔️</span>
+              <span>Tantang Duel 1v1</span>
+            </button>
+            <button type="button" class="cbt-action-btn btn-primary-next" onclick="kembaliKeLobbyCBT()">
+              <span class="btn-icon">📚</span>
+              <span>Kerjakan Paket Lain</span>
             </button>
           </div>
         </div>
@@ -6380,10 +6445,17 @@
       const waHref = `https://wa.me/?text=${textWa}`;
       const mailHref = `mailto:?subject=${subjectEmail}&body=${bodyEmail}`;
 
-      document.getElementById('btnShareWa').href = waHref;
-      document.getElementById('btnShareEmail').href = mailHref;
-      document.getElementById('btnBottomShareWa').href = waHref;
-      document.getElementById('btnBottomShareEmail').href = mailHref;
+      const btnShareWa = document.getElementById('btnShareWa');
+if (btnShareWa) btnShareWa.href = waHref;
+
+const btnShareEmail = document.getElementById('btnShareEmail');
+if (btnShareEmail) btnShareEmail.href = mailHref;
+
+const btnBottomShareWa = document.getElementById('btnBottomShareWa');
+if (btnBottomShareWa) btnBottomShareWa.href = waHref;
+
+const btnBottomShareEmail = document.getElementById('btnBottomShareEmail');
+if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
 
       if (showModal) {
         const isGuruMode = appState.portalUser && appState.portalUser.role === 'guru';
