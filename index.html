@@ -7620,157 +7620,196 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
     }
 
     async function renderRadarPenguasaanMateri(cbtProgress) {
-      const card = document.getElementById('radarMateriCard');
-      if (!card) return;
+  const card = document.getElementById('radarMateriCard');
+  if (!card) return;
 
-      const riwayat = (cbtProgress && Array.isArray(cbtProgress.riwayat_cbt)) ? cbtProgress.riwayat_cbt : [];
-      const rawSalah = (cbtProgress && cbtProgress.soal_salah) || [];
-      const soalSalahList = Array.isArray(rawSalah)
-        ? rawSalah
-        : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
+  const riwayat = (cbtProgress && Array.isArray(cbtProgress.riwayat_cbt)) ? cbtProgress.riwayat_cbt : [];
+  const rawSalah = (cbtProgress && cbtProgress.soal_salah) || [];
+  const soalSalahList = Array.isArray(rawSalah)
+    ? rawSalah
+    : String(rawSalah).split(/[;,]+/).map(x => x.trim()).filter(Boolean);
 
-      if (!riwayat.length && !soalSalahList.length) {
-        card.style.display = 'none';
-        return;
+  if (!riwayat.length && !soalSalahList.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  let katalogPaket = (appState.cbtPaketList && appState.cbtPaketList.length)
+    ? appState.cbtPaketList
+    : (appState.paketLatihan || []);
+
+  if (!katalogPaket.length) {
+    try {
+      const res = await fetch(`${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`);
+      const d = await res.json();
+      if (d && d.status === 'ok') {
+        katalogPaket = d.paket || [];
+        appState.cbtPaketList = katalogPaket;
+      }
+    } catch (e) {
+      console.warn('Gagal memuat katalog soal untuk radar materi:', e);
+    }
+  }
+
+  const paketMap = {};
+  katalogPaket.forEach(p => {
+    paketMap[String(p.id_paket).trim()] = p;
+  });
+
+  // Hitung frekuensi pengerjaan paket (termasuk Daily Streak, TO/Reguler, dan Quest Map)
+  const countPaketDikerjakan = {};
+  riwayat.forEach(r => {
+    let pid = String(r.id_paket || '').trim();
+    if (!pid || pid === '-' || pid === 'REMEDIAL-PRIBADI') return;
+    // Normalisasi ID Quest Map seperti PKT01-LV1 menjadi PKT01 agar cocok dengan katalog soal
+    pid = pid.replace(/-LV[1-4]$/i, '');
+    countPaketDikerjakan[pid] = (countPaketDikerjakan[pid] || 0) + 1;
+  });
+
+  const salahSet = new Set(
+    soalSalahList.map(tok => {
+      const parts = String(tok).split(':');
+      return parts.length >= 2 ? `${parts[0].trim()}::${parts[1].trim()}` : '';
+    }).filter(Boolean)
+  );
+
+  const stats = { Literasi: {}, Numerasi: {} };
+
+  Object.keys(countPaketDikerjakan).forEach(pid => {
+    const pkt = paketMap[pid];
+    if (!pkt || !Array.isArray(pkt.soal)) return;
+
+    const sesiCount = countPaketDikerjakan[pid];
+    const mapelRaw = String(pkt.mapel || '').toLowerCase();
+    const defaultKategori = mapelRaw.includes('num') ? 'Numerasi' : 'Literasi';
+
+    pkt.soal.forEach((s, idx) => {
+      const noAsli = String(s.no || (idx + 1)).trim();
+      const materiNama = String(s.materi || 'Umum').trim();
+      const mLower = materiNama.toLowerCase();
+      const kategori = (
+        mLower.includes('num') || mLower.includes('aljabar') || mLower.includes('geometri') ||
+        mLower.includes('bilangan') || mLower.includes('statistika') || mLower.includes('pythagoras')
+      )
+        ? 'Numerasi'
+        : (
+          mLower.includes('lit') || mLower.includes('teks') || mLower.includes('bacaan') || mLower.includes('sastra')
+            ? 'Literasi'
+            : defaultKategori
+        );
+
+      if (!stats[kategori][materiNama]) {
+        stats[kategori][materiNama] = { total: 0, salah: 0, recommendedPaketId: '' };
+      }
+      stats[kategori][materiNama].total += sesiCount;
+      if (salahSet.has(`${pid}::${noAsli}`)) {
+        stats[kategori][materiNama].salah += 1;
       }
 
-      let katalogPaket = (appState.cbtPaketList && appState.cbtPaketList.length)
-        ? appState.cbtPaketList
-        : (appState.paketLatihan || []);
-
-      if (!katalogPaket.length) {
-        try {
-          const res = await fetch(`${API_URL}?action=latihan_soal&periode=${encodeURIComponent(appState.periode || '2026-27')}`);
-          const d = await res.json();
-          if (d && d.status === 'ok') {
-            katalogPaket = d.paket || [];
-            appState.cbtPaketList = katalogPaket;
-          }
-        } catch (e) {
-          console.warn('Gagal memuat katalog soal untuk radar materi:', e);
-        }
-      }
-
-      const paketMap = {};
-      katalogPaket.forEach(p => {
-        paketMap[String(p.id_paket).trim()] = p;
-      });
-
-      const countPaketDikerjakan = {};
-      riwayat.forEach(r => {
-        const pid = String(r.id_paket || '').trim();
-        if (pid && pid !== '-' && pid !== 'REMEDIAL-PRIBADI') {
-          countPaketDikerjakan[pid] = (countPaketDikerjakan[pid] || 0) + 1;
-        }
-      });
-
-      const salahSet = new Set(
-        soalSalahList.map(tok => {
-          const parts = String(tok).split(':');
-          return parts.length >= 2 ? `${parts[0].trim()}::${parts[1].trim()}` : '';
-        }).filter(Boolean)
-      );
-
-      const stats = { Literasi: {}, Numerasi: {} };
-
-      Object.keys(countPaketDikerjakan).forEach(pid => {
-      const pkt = paketMap[pid];
-      if (!pkt || !Array.isArray(pkt.soal)) return;
-      if (String(pkt.jenis_paket || '').trim().toUpperCase() === 'QUEST_MAP') return;
-
-        const sesiCount = countPaketDikerjakan[pid];
-        const mapelRaw = String(pkt.mapel || '').toLowerCase();
-        const defaultKategori = mapelRaw.includes('num') ? 'Numerasi' : 'Literasi';
-
-        pkt.soal.forEach((s, idx) => {
-          const noAsli = String(s.no || (idx + 1)).trim();
-          const materiNama = String(s.materi || 'Umum').trim();
-          const mLower = materiNama.toLowerCase();
-          const kategori = (mLower.includes('num') || mLower.includes('aljabar') || mLower.includes('geometri') || mLower.includes('bilangan') || mLower.includes('statistika') || mLower.includes('pythagoras'))
-            ? 'Numerasi'
-            : (mLower.includes('lit') || mLower.includes('teks') || mLower.includes('bacaan') || mLower.includes('sastra') ? 'Literasi' : defaultKategori);
-
-          if (!stats[kategori][materiNama]) {
-            stats[kategori][materiNama] = { total: 0, salah: 0 };
-          }
-          stats[kategori][materiNama].total += sesiCount;
-          if (salahSet.has(`${pid}::${noAsli}`)) {
-            stats[kategori][materiNama].salah += 1;
-          }
+      // Cari paket latihan aktif (non-Quest) yang memuat materi serupa untuk tombol rekomendasi
+      if (!stats[kategori][materiNama].recommendedPaketId) {
+        const kandidat = katalogPaket.find(k => {
+          const jenis = String(k.jenis_paket || '').toUpperCase();
+          if (jenis === 'QUEST_MAP') return false;
+          if (isJenisDailyStreak(jenis)) return false;
+          return Array.isArray(k.soal) && k.soal.some(ks =>
+            String(ks.materi || '').trim().toLowerCase() === mLower
+          );
         });
-      });
-
-      const buildListHtml = (objMateri, containerId, avgBadgeId) => {
-        const el = document.getElementById(containerId);
-        const badgeEl = document.getElementById(avgBadgeId);
-        const entries = Object.keys(objMateri).map(nama => {
-          const item = objMateri[nama];
-          const benar = Math.max(0, item.total - item.salah);
-          const persen = item.total > 0 ? Math.round((benar / item.total) * 100) : 0;
-          return { nama, total: item.total, benar, persen };
-        }).sort((a, b) => a.persen - b.persen);
-
-        if (!entries.length) {
-          el.innerHTML = `<div style="font-size:13px; color:var(--text-soft);">Belum ada data latihan untuk kompetensi ini.</div>`;
-          badgeEl.textContent = 'Belum ada data';
-          return [];
+        if (kandidat) {
+          stats[kategori][materiNama].recommendedPaketId = String(kandidat.id_paket);
         }
-
-        const avg = Math.round(entries.reduce((acc, x) => acc + x.persen, 0) / entries.length);
-        badgeEl.textContent = `Rata-rata: ${avg}%`;
-
-        el.innerHTML = entries.map(m => {
-          const warnaBar = m.persen >= 75 ? '#15803D' : (m.persen >= 55 ? '#D97706' : '#DC2626');
-          const labelStatus = m.persen >= 75 ? 'Kuat' : (m.persen >= 55 ? 'Cukup' : 'Perlu Penguatan');
-          return `
-            <div>
-              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-                <span style="font-weight:600; color:var(--text);">${escapeHtml(m.nama)}</span>
-                <span style="font-weight:700; color:${warnaBar};">${m.persen}% <small style="font-weight:500;">(${labelStatus})</small></span>
-              </div>
-              <div style="width:100%; height:8px; background:#E5E7EB; border-radius:99px; overflow:hidden;">
-                <div style="width:${m.persen}%; height:100%; background:${warnaBar}; border-radius:99px; transition:width 0.4s ease;"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        return entries;
-      };
-
-      const litList = buildListHtml(stats.Literasi, 'radarListLiterasi', 'radarAvgLit');
-      const numList = buildListHtml(stats.Numerasi, 'radarListNumerasi', 'radarAvgNum');
-      const semuaMateri = [...litList, ...numList];
-
-      if (!semuaMateri.length) {
-        card.style.display = 'none';
-        return;
       }
+    });
+  });
 
-      const materiLemah = semuaMateri.filter(m => m.persen < 70).sort((a, b) => a.persen - b.persen);
-      const rekBox = document.getElementById('radarRekomendasiBox');
-      const sumBadge = document.getElementById('radarMateriSummaryBadge');
+  const buildListHtml = (objMateri, containerId, avgBadgeId) => {
+    const el = document.getElementById(containerId);
+    const badgeEl = document.getElementById(avgBadgeId);
+    const entries = Object.keys(objMateri).map(nama => {
+      const item = objMateri[nama];
+      const benar = Math.max(0, item.total - item.salah);
+      const persen = item.total > 0 ? Math.round((benar / item.total) * 100) : 0;
+      return { nama, total: item.total, benar, persen, recommendedPaketId: item.recommendedPaketId };
+    }).sort((a, b) => a.persen - b.persen);
 
-      sumBadge.textContent = `${semuaMateri.length} Topik Dianalisis`;
-
-      if (materiLemah.length > 0) {
-        const topFokus = materiLemah.slice(0, 3).map(m => `<strong>${escapeHtml(m.nama)} (${m.persen}%)</strong>`).join(', ');
-        rekBox.style.background = '#FFFBEB';
-        rekBox.style.borderColor = '#FDE68A';
-        rekBox.style.borderLeftColor = '#D97706';
-        rekBox.style.color = '#92400E';
-        rekBox.innerHTML = `🎯 <strong>Prioritas Pendalaman Ananda:</strong> Fokuskan latihan ulang pada materi ${topFokus}. Buka tab <em>Latihan Mandiri CBT → Latihan Ulang Soal Salah</em> untuk menuntaskan soal-soal pada topik tersebut.`;
-      } else {
-        rekBox.style.background = '#ECFDF5';
-        rekBox.style.borderColor = '#A7F3D0';
-        rekBox.style.borderLeftColor = '#0B4D3B';
-        rekBox.style.color = '#065F46';
-        rekBox.innerHTML = `🌟 <strong>Penguasaan Sangat Baik:</strong> Seluruh topik Literasi dan Numerasi yang sudah dilatih berada di atas 70%. Pertahankan konsistensi melalui Daily Streak harian!`;
-      }
-
-      card.style.display = 'block';
+    if (!entries.length) {
+      el.innerHTML = `<div style="font-size:13px; color:var(--text-soft);">Belum ada data latihan untuk kompetensi ini.</div>`;
+      badgeEl.textContent = 'Belum ada data';
+      return [];
     }
 
+    const avg = Math.round(entries.reduce((acc, x) => acc + x.persen, 0) / entries.length);
+    badgeEl.textContent = `Rata-rata: ${avg}%`;
+
+    el.innerHTML = entries.map(m => {
+      const warnaBar = m.persen >= 75 ? '#15803D' : (m.persen >= 55 ? '#D97706' : '#DC2626');
+      const labelStatus = m.persen >= 75 ? 'Kuat' : (m.persen >= 55 ? 'Cukup' : 'Perlu Penguatan');
+      const tombolLatih = (m.persen < 70 && m.recommendedPaketId)
+        ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:6px; padding:3px 10px; font-size:11.5px;" onclick="switchTab('latihan'); setTimeout(() => bukaLatihanById('${escapeHtml(m.recommendedPaketId)}'), 150);">🎯 Latih Materi Ini</button>`
+        : '';
+      return `
+        <div>
+          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+            <span style="font-weight:600; color:var(--text);">${escapeHtml(m.nama)}</span>
+            <span style="font-weight:700; color:${warnaBar};">${m.persen}% <small style="font-weight:500;">(${labelStatus})</small></span>
+          </div>
+          <div style="width:100%; height:8px; background:#E5E7EB; border-radius:99px; overflow:hidden;">
+            <div style="width:${m.persen}%; height:100%; background:${warnaBar}; border-radius:99px; transition:width 0.4s ease;"></div>
+          </div>
+          ${tombolLatih}
+        </div>
+      `;
+    }).join('');
+
+    return entries;
+  };
+
+  const litList = buildListHtml(stats.Literasi, 'radarListLiterasi', 'radarAvgLit');
+  const numList = buildListHtml(stats.Numerasi, 'radarListNumerasi', 'radarAvgNum');
+  const semuaMateri = [...litList, ...numList];
+
+  if (!semuaMateri.length) {
+    card.style.display = 'none';
+    return;
+  }
+
+  const materiLemah = semuaMateri.filter(m => m.persen < 70).sort((a, b) => a.persen - b.persen);
+  const rekBox = document.getElementById('radarRekomendasiBox');
+  const sumBadge = document.getElementById('radarMateriSummaryBadge');
+
+  sumBadge.textContent = `${semuaMateri.length} Topik Dianalisis`;
+
+  if (materiLemah.length > 0) {
+    const topFokus = materiLemah.slice(0, 3).map(m => `<strong>${escapeHtml(m.nama)} (${m.persen}%)</strong>`).join(', ');
+    const tombolAksiList = [];
+
+    if (soalSalahList.length > 0) {
+      tombolAksiList.push(`<button type="button" class="btn btn-primary btn-sm" onclick="switchTab('latihan'); switchCbtSubTab('salah');">🔁 Latihan Ulang Soal Salah (${soalSalahList.length})</button>`);
+    }
+    const paketPrioritas = materiLemah.find(m => m.recommendedPaketId);
+    if (paketPrioritas) {
+      tombolAksiList.push(`<button type="button" class="btn btn-accent btn-sm" onclick="switchTab('latihan'); setTimeout(() => bukaLatihanById('${escapeHtml(paketPrioritas.recommendedPaketId)}'), 150);">🚀 Kerjakan Rekomendasi: ${escapeHtml(paketPrioritas.nama)}</button>`);
+    }
+
+    rekBox.style.background = '#FFFBEB';
+    rekBox.style.borderColor = '#FDE68A';
+    rekBox.style.borderLeftColor = '#D97706';
+    rekBox.style.color = '#92400E';
+    rekBox.innerHTML = `
+      <div>🎯 <strong>Prioritas Pendalaman Ananda (dari Daily Streak, TO &amp; Quest Map):</strong> Fokuskan latihan ulang pada materi ${topFokus}.</div>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">${tombolAksiList.join('')}</div>
+    `;
+  } else {
+    rekBox.style.background = '#ECFDF5';
+    rekBox.style.borderColor = '#A7F3D0';
+    rekBox.style.borderLeftColor = '#0B4D3B';
+    rekBox.style.color = '#065F46';
+    rekBox.innerHTML = `🌟 <strong>Penguasaan Sangat Baik:</strong> Seluruh topik Literasi dan Numerasi dari Daily Streak, TO, dan Quest Map berada di atas 70%. Pertahankan konsistensi melalui Daily Streak harian!`;
+  }
+
+  card.style.display = 'block';
+}
     function cetakLembarBelajarMandiri() {
       const daftarSoal = kumpulkanButirSoalSalahSiswa();
       const user = appState.portalUser || {};
