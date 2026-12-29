@@ -6407,8 +6407,7 @@
             </div>
             ${s.pembahasan ? `<div style="background:#FFFFFF; border:1px solid var(--border); padding:10px 12px; border-radius:8px; font-size:13px; color:var(--text-muted); margin-bottom:10px;"><strong>Pembahasan:</strong> ${escapeHtml(s.pembahasan)}</div>` : ''}
             <div style="display:flex; justify-content:flex-end;" data-html2canvas-ignore="true">
-                <button type="button" class="btn-req-guru"
-                onclick="ajukanPembahasanKeGuru(this, '${escapeHtml(s.source_paket_id || paket.id_paket || '-')}', '${escapeHtml(paket.judul || '-')}', '${s.no || s.no_soal_asli || (i + 1)}', '${matLabel}', '${escapeHtml(String(s.pertanyaan || '').substring(0, 160))}')">
+              <button type="button" class="btn-req-guru" onclick="ajukanPembahasanKeGuruByIdx(this, ${i})">
                 ? Masih bingung soal ini? Ajukan ke Guru
               </button>
             </div>
@@ -7477,8 +7476,25 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
   mulaiPaketCBT(appState.cbtPaketList.length - 1);
 }
 
-    async function ajukanPembahasanKeGuru(btnEl, idPaket, judulPaket, noSoal, materi, cuplikan) {
+    async function ajukanPembahasanKeGuruByIdx(btnEl, soalIdx) {
       if (btnEl.classList.contains('sent')) return;
+
+      const payload = appState.cbtLastResultData;
+      if (!payload || !payload.paket || !Array.isArray(payload.paket.soal)) {
+        alert('Data soal tidak ditemukan. Silakan muat ulang halaman.');
+        return;
+      }
+
+      const paket = payload.paket;
+      const s = payload.paket.soal[soalIdx];
+      if (!s) return;
+
+      const idPaket = s.source_paket_id || paket.id_paket || '-';
+      const judulPaket = paket.judul || '-';
+      const noSoal = s.no || s.no_soal_asli || (soalIdx + 1);
+      const materi = s.materi || paket.mapel || 'Umum';
+      const cuplikan = String(s.pertanyaan || '').replace(/\s+/g, ' ').trim().substring(0, 160);
+
       btnEl.disabled = true;
       btnEl.textContent = 'Mengirim ke Guru...';
 
@@ -7507,14 +7523,15 @@ if (btnBottomShareEmail) btnBottomShareEmail.href = mailHref;
           btnEl.textContent = '✓ Berhasil Diajukan ke Guru';
           appState.guruMonitoringData = null;
         } else {
-          throw new Error((data && data.message) || 'Gagal');
+          throw new Error((data && data.message) || 'Gagal menyimpan permintaan ke server.');
         }
       } catch (e) {
         btnEl.disabled = false;
         btnEl.textContent = '? Masih bingung soal ini? Ajukan ke Guru';
+        alert('Gagal mengajukan soal ke guru: ' + (e.message || 'Periksa koneksi internet Anda.'));
       }
     }
-
+    
     /* =====================================================================
        PENGENDALI TAB KHUSUS GURU / TIM KURIKULUM
        ===================================================================== */
